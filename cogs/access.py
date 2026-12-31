@@ -1,4 +1,4 @@
-"""Owner-only access management commands (/access, /revoke, /users, /workers)."""
+"""Owner-only access management commands (/access, /revoke, /users, /workers) — Components V2."""
 
 from __future__ import annotations
 
@@ -9,14 +9,14 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from ui.kit import build_card, build_error, build_success, mid, stat
+from ui.emojis import emoji
+from ui.kit import mid, stat, v2_card, v2_error, v2_success
 
 DURATION_RE = re.compile(r"^\s*(\d+)\s*([mhdw])\s*$", re.IGNORECASE)
 LIFETIME_WORDS = {"perm", "permanent", "lifetime", "forever", "inf", "unlimited"}
 
 
 def parse_duration(raw: str) -> datetime | None:
-    """Return UTC expiry datetime, or None for lifetime/permanent. Raises ValueError if invalid."""
     text = raw.strip().lower()
     if text in LIFETIME_WORDS:
         return None
@@ -46,7 +46,7 @@ class AccessCog(commands.Cog):
     async def _require_owner(self, interaction: discord.Interaction) -> bool:
         if not self._is_owner(interaction.user.id):
             await interaction.followup.send(
-                embed=build_error("Owner only", hint="You don't have permission to run this command."),
+                view=v2_error("Owner only", hint="You don't have permission to run this command."),
                 ephemeral=True,
             )
             return False
@@ -72,7 +72,7 @@ class AccessCog(commands.Cog):
             expires_at = parse_duration(time)
         except ValueError as exc:
             await interaction.followup.send(
-                embed=build_error("Invalid duration", hint=str(exc)),
+                view=v2_error("Invalid duration", hint=str(exc)),
                 ephemeral=True,
             )
             return
@@ -86,16 +86,16 @@ class AccessCog(commands.Cog):
         )
 
         exp_text = f"<t:{int(expires_at.timestamp())}:R>" if expires_at else "Lifetime"
-        embed = build_card(
+        view, _ = v2_card(
             context=f"{user.name} · Access",
-            headline="Access granted",
+            headline=f"{emoji('red_tick')} Access granted",
             subtext=f"{user.mention} can now run /link and /panel.",
             lines=[mid(stat("Expires", exp_text), stat("Max accounts", limit))],
             thumbnail=user.display_avatar.url,
             footer="Use /revoke @user to remove access early",
             compact=True,
         )
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        await interaction.followup.send(view=view, ephemeral=True)
 
     @app_commands.command(name="revoke", description="Revoke a user's access and stop their workers (owner only).")
     async def revoke(self, interaction: discord.Interaction, user: discord.User) -> None:
@@ -107,7 +107,7 @@ class AccessCog(commands.Cog):
             await self.bot.workers.stop_worker(str(acct["id"]), remove_files=True)
         await self.bot.db.delete_access_grant(user.id)
         await interaction.followup.send(
-            embed=build_success(
+            view=v2_success(
                 f"Access revoked · {user.name}",
                 detail=f"Stopped {len(accounts)} active worker(s).",
             ),
@@ -127,15 +127,13 @@ class AccessCog(commands.Cog):
             counts[oid] = counts.get(oid, 0) + 1
 
         if not grants:
-            await interaction.followup.send(
-                embed=build_card(
-                    context="Owner · Users",
-                    headline="No access grants",
-                    subtext="Use /access @user time to grant access.",
-                    compact=True,
-                ),
-                ephemeral=True,
+            view, _ = v2_card(
+                context="Owner · Users",
+                headline="No access grants",
+                subtext="Use /access @user time to grant access.",
+                compact=True,
             )
+            await interaction.followup.send(view=view, ephemeral=True)
             return
 
         lines = []
@@ -145,16 +143,14 @@ class AccessCog(commands.Cog):
             exp_txt = f"<t:{int(datetime.fromisoformat(str(exp).replace('Z', '+00:00')).timestamp())}:R>" if exp else "Lifetime"
             lines.append(mid(f"<@{uid}>", stat("Accounts", f"{counts.get(uid, 0)}/{g['max_accounts']}"), exp_txt))
 
-        await interaction.followup.send(
-            embed=build_card(
-                context="Owner · Users",
-                headline=f"{len(grants)} granted",
-                lines=lines,
-                footer="Use /access @user time to add or extend",
-                compact=True,
-            ),
-            ephemeral=True,
+        view, _ = v2_card(
+            context="Owner · Users",
+            headline=f"{emoji('trophy')} {len(grants)} granted",
+            lines=lines,
+            footer="Use /access @user time to add or extend",
+            compact=True,
         )
+        await interaction.followup.send(view=view, ephemeral=True)
 
     @app_commands.command(name="workers", description="View live rpc-cloud worker processes (owner only).")
     async def workers(self, interaction: discord.Interaction) -> None:
@@ -163,20 +159,18 @@ class AccessCog(commands.Cog):
             return
         summary = self.bot.workers.worker_summary()
         if not summary:
-            await interaction.followup.send(
-                embed=build_card(
-                    context="Owner · Workers",
-                    headline="No active workers",
-                    subtext="Workers spawn automatically when an authorized account is enabled.",
-                    compact=True,
-                ),
-                ephemeral=True,
+            view, _ = v2_card(
+                context="Owner · Workers",
+                headline="No active workers",
+                subtext="Workers spawn automatically when an authorized account is enabled.",
+                compact=True,
             )
+            await interaction.followup.send(view=view, ephemeral=True)
             return
 
         lines = []
         for w in summary[:15]:
-            dot = "●" if w["running"] else "○"
+            dot = emoji("dot_on") if w["running"] else emoji("dot_off")
             lines.append(
                 mid(
                     f"{dot} **{w['label']}**",
@@ -185,16 +179,14 @@ class AccessCog(commands.Cog):
                     stat("Up", f"{w['uptime_sec']}s"),
                 )
             )
-        await interaction.followup.send(
-            embed=build_card(
-                context="Owner · Workers",
-                headline=f"{len(summary)} running",
-                lines=lines,
-                footer="Managed automatically by rpc-nt-bot",
-                compact=True,
-            ),
-            ephemeral=True,
+        view, _ = v2_card(
+            context="Owner · Workers",
+            headline=f"{len(summary)} running",
+            lines=lines,
+            footer="Managed automatically by bloom",
+            compact=True,
         )
+        await interaction.followup.send(view=view, ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

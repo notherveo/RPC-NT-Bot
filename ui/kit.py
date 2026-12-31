@@ -1,11 +1,11 @@
-"""Swiss-editorial minimal UI kit (blush-inspired) for RPC-NT-Bot.
+"""Swiss-editorial minimal UI kit (blush Components V2 + embed helpers).
 
-Single invisible accent color (0x2B2D31) that blends into Discord's dark UI.
+Single invisible accent color (0x2B2D31) matching /blush/docs/UI.md.
 Card anatomy:
   -# context · Command
   # Hero  (or ### Compact headline)
   -# subtext
-  ────────────────────────────
+  ────────────────────────────   (real Separator in Components V2)
   Label **Value** · Label **Value**
   -# Muted footer hint (no divider above)
 """
@@ -15,6 +15,8 @@ from __future__ import annotations
 from typing import Sequence
 
 import discord
+
+from ui.emojis import emoji
 
 INVISIBLE_COLOR = 0x2B2D31
 DIVIDER = "────────────────────────────"
@@ -30,6 +32,84 @@ def mid(*parts: object) -> str:
     return " · ".join(str(p) for p in parts if p not in (None, ""))
 
 
+# ---------------------------------------------------------------------------
+# Components V2 builders (exact /blush look — discord.py >= 2.6.0)
+# ---------------------------------------------------------------------------
+def v2_card(
+    *,
+    context: str,
+    headline: str,
+    subtext: str | None = None,
+    lines: Sequence[str] = (),
+    footer: str | None = None,
+    thumbnail: str | None = None,
+    compact: bool = True,
+    timeout: float = 600.0,
+) -> tuple[discord.ui.LayoutView, discord.ui.Container]:
+    """Build a Components V2 LayoutView card with single invisible-accent Container."""
+    view = discord.ui.LayoutView(timeout=timeout)
+    container = discord.ui.Container(accent_color=INVISIBLE_COLOR)
+    view.add_item(container)
+
+    prefix = "###" if compact else "#"
+    head_lines = [f"-# {context}", f"{prefix} {headline}"]
+    if subtext:
+        head_lines.append(f"-# {subtext}")
+    head = "\n".join(head_lines)
+
+    if thumbnail:
+        container.add_item(discord.ui.Section(head, accessory=discord.ui.Thumbnail(thumbnail)))
+    else:
+        container.add_item(discord.ui.TextDisplay(head))
+
+    body_lines = [line for line in lines if line]
+    if body_lines:
+        container.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
+        container.add_item(discord.ui.TextDisplay("\n".join(body_lines)))
+
+    if footer:
+        container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
+
+    return view, container
+
+
+def v2_success(
+    headline: str,
+    *,
+    detail: str | None = None,
+    footer: str | None = None,
+) -> discord.ui.LayoutView:
+    view = discord.ui.LayoutView(timeout=120.0)
+    container = discord.ui.Container(accent_color=INVISIBLE_COLOR)
+    container.add_item(discord.ui.TextDisplay(f"### {emoji('red_tick')} {headline}"))
+    if detail:
+        container.add_item(discord.ui.TextDisplay(f"-# {detail}"))
+    if footer:
+        container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
+    view.add_item(container)
+    return view
+
+
+def v2_error(
+    headline: str,
+    *,
+    hint: str | None = None,
+    footer: str | None = None,
+) -> discord.ui.LayoutView:
+    view = discord.ui.LayoutView(timeout=120.0)
+    container = discord.ui.Container(accent_color=INVISIBLE_COLOR)
+    container.add_item(discord.ui.TextDisplay(f"### {emoji('error')} {headline}"))
+    if hint:
+        container.add_item(discord.ui.TextDisplay(f"-# {hint}"))
+    if footer:
+        container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
+    view.add_item(container)
+    return view
+
+
+# ---------------------------------------------------------------------------
+# Classic Embed helpers (used by DMs & welcome/ticket cogs with persistent Views)
+# ---------------------------------------------------------------------------
 def build_card(
     *,
     context: str,
@@ -40,7 +120,6 @@ def build_card(
     thumbnail: str | None = None,
     compact: bool = False,
 ) -> discord.Embed:
-    """Build a blush-style minimal dark card using a standard Embed."""
     prefix = "###" if compact else "#"
     header = [f"-# {context}", f"{prefix} {headline}"]
     if subtext:
@@ -65,7 +144,6 @@ def build_success(
     detail: str | None = None,
     footer: str | None = None,
 ) -> discord.Embed:
-    """Compact success notice."""
     parts = [f"### {headline}"]
     if detail:
         parts.append(f"-# {detail}")
@@ -80,7 +158,6 @@ def build_error(
     hint: str | None = None,
     footer: str | None = None,
 ) -> discord.Embed:
-    """Compact error notice."""
     parts = [f"### {headline}"]
     if hint:
         parts.append(f"-# {hint}")

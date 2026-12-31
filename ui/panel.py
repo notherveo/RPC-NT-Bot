@@ -1,11 +1,11 @@
-"""Ultra-clean, beginner-friendly /panel with instant defer() (zero timeouts).
+"""Blush-style Components V2 /panel — clean, minimal, instant defer().
 
-Home screen has at most 4 obvious buttons:
+Home screen: 1 crisp Container card + max 4 obvious buttons inside the card:
   Turn On/Off  |  Edit  |  Status  |  More
-Sub-screens keep every menu calm and readable:
-  - Edit   -> Text | Images | Buttons | Timer | Back
-  - Status -> Online | Idle | DND | Invisible | Back
-  - More   -> Presets | Refresh | Unlink | Back
+Sub-screens:
+  - Edit    -> Text | Images | Buttons | Timer | Back
+  - Status  -> Online | Idle | DND | Invisible | Back
+  - More    -> Presets | Refresh | Unlink | Back
   - Presets -> dropdown + Back
 """
 
@@ -18,7 +18,8 @@ import discord
 
 from db import SupabaseDB
 from presets import PRESETS
-from ui.kit import build_card, build_error, mid, stat
+from ui.emojis import emoji, partial
+from ui.kit import INVISIBLE_COLOR, mid, stat, v2_error
 from worker_manager import WorkerManager
 
 VALID_ACTIVITY_TYPES = {"playing", "listening", "watching", "competing"}
@@ -30,10 +31,10 @@ STATUS_LABELS = {
     "invisible": "Invisible",
 }
 STATUS_BUTTONS = [
-    ("online", "Online", "🟢"),
-    ("idle", "Idle", "🌙"),
-    ("dnd", "DND", "⛔"),
-    ("invisible", "Invisible", "⚪"),
+    ("online", "Online"),
+    ("idle", "Idle"),
+    ("dnd", "DND"),
+    ("invisible", "Invisible"),
 ]
 
 
@@ -49,107 +50,6 @@ def _fmt_access_remaining(grant: dict[str, Any] | None, is_owner: bool) -> str:
     return f"<t:{int(dt.timestamp())}:R>"
 
 
-def build_panel_embed(
-    *,
-    account: dict[str, Any] | None,
-    accounts: list[dict[str, Any]],
-    grant: dict[str, Any] | None,
-    is_owner: bool,
-    worker_running: bool,
-    screen: str = "home",
-) -> discord.Embed:
-    if not account:
-        max_accts = grant["max_accounts"] if grant else "∞"
-        return build_card(
-            context="RPC-NT · Panel",
-            headline="No accounts linked",
-            subtext="Run /link to connect your first account.",
-            lines=[mid(stat("Accounts", f"0/{max_accts}"), stat("Access", _fmt_access_remaining(grant, is_owner)))],
-            footer="No password or user token required",
-            compact=True,
-        )
-
-    presence = account.get("presence") or {}
-    enabled = bool(account.get("enabled", False))
-    online_status = str(account.get("online_status") or "")
-    label = str(account.get("label") or account.get("global_name") or account.get("username") or "Account")
-    handle = f"@{account.get('username')}" if account.get("username") else str(account.get("target_user_id", ""))
-    state_label = "Running" if (enabled and worker_running) else ("Starting" if enabled else "Stopped")
-    dot = "●" if (enabled and worker_running) else ("◐" if enabled else "○")
-    idx = next((i + 1 for i, a in enumerate(accounts) if str(a["id"]) == str(account["id"])), 1)
-    thumb = account.get("avatar_url") or None
-
-    if screen == "status":
-        return build_card(
-            context=f"{handle} · Status",
-            headline=f"{dot} {label}",
-            subtext=f"Currently {STATUS_LABELS.get(online_status, 'Default')}",
-            lines=["Pick the status dot shown on your profile."],
-            thumbnail=thumb,
-            footer="Takes ~5s to apply",
-            compact=True,
-        )
-
-    if screen == "edit":
-        act_type = str(presence.get("activity_type") or "playing").title()
-        details = str(presence.get("details") or "—")
-        state = str(presence.get("state") or "—")
-        btns = [b for b in (presence.get("buttons") or [])[:2] if b.get("label") and b.get("url")]
-        has_img = "Set" if presence.get("large_image") else "None"
-        return build_card(
-            context=f"{handle} · Edit Activity",
-            headline=f"{dot} {label}",
-            subtext="Choose what you want to change.",
-            lines=[
-                f"**{act_type}** · {details}",
-                state,
-                mid(stat("Image", has_img), stat("Buttons", len(btns)), stat("Timer", "On" if presence.get("elapsed", True) else "Off")),
-            ],
-            thumbnail=thumb,
-            footer="Changes go live in ~15s",
-            compact=True,
-        )
-
-    if screen == "more":
-        return build_card(
-            context=f"{handle} · More",
-            headline=f"{dot} {label}",
-            subtext=f"{state_label} · Access {_fmt_access_remaining(grant, is_owner)}",
-            lines=["**Presets** — quick templates", "**Refresh** — update live status", "**Unlink** — remove this account"],
-            thumbnail=thumb,
-            footer="Use /link to add another account",
-            compact=True,
-        )
-
-    if screen == "presets":
-        return build_card(
-            context=f"{handle} · Presets",
-            headline=f"{dot} {label}",
-            subtext="Pick a preset below to apply instantly.",
-            lines=[f"**{p['label']}** — {p['description']}" for p in PRESETS.values()][:5],
-            thumbnail=thumb,
-            footer="Changes go live in ~15s",
-            compact=True,
-        )
-
-    # Default: clean, calm home screen
-    act_type = str(presence.get("activity_type") or "playing").title()
-    details = str(presence.get("details") or "—")
-    state = str(presence.get("state") or "—")
-    return build_card(
-        context=f"{handle} · {idx}/{len(accounts)}",
-        headline=f"{dot} {label}",
-        subtext=f"{state_label} · {STATUS_LABELS.get(online_status, 'Default')} · Access {_fmt_access_remaining(grant, is_owner)}",
-        lines=[
-            f"**{act_type}** · {details}",
-            state,
-        ],
-        thumbnail=thumb,
-        footer="Tap Edit to change text, images, or buttons",
-        compact=True,
-    )
-
-
 # ---------------------------------------------------------------------------
 # Modals (zero DB calls before send_modal -> instant popup)
 # ---------------------------------------------------------------------------
@@ -158,7 +58,7 @@ class TextModal(discord.ui.Modal, title="Edit Activity"):
         label="Title / App Name (overrides bloom)",
         max_length=128,
         required=False,
-        placeholder="e.g. Hxmcord",
+        placeholder="e.g. /blush",
     )
     details = discord.ui.TextInput(label="Line 1 (Details)", max_length=128, required=False)
     state = discord.ui.TextInput(label="Line 2 (State)", max_length=128, required=False)
@@ -166,13 +66,13 @@ class TextModal(discord.ui.Modal, title="Edit Activity"):
         label="Type (playing/listening/watching/competing)",
         max_length=20,
         required=False,
-        placeholder="playing",
+        placeholder="listening",
     )
     state_url = discord.ui.TextInput(
         label="Line 2 URL (optional, underlines text)",
         max_length=256,
         required=False,
-        placeholder="https://...",
+        placeholder="https://bloom.theveo.wtf",
     )
 
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
@@ -263,7 +163,7 @@ class ButtonsModal(discord.ui.Modal, title="Edit Buttons (up to 2)"):
             if label_in and url_in:
                 if not url_in.startswith(("https://", "http://")):
                     await interaction.response.send_message(
-                        embed=build_error("Invalid URL", hint="Button URLs must start with https:// or http://."),
+                        view=v2_error("Invalid URL", hint="Button URLs must start with https:// or http://."),
                         ephemeral=True,
                     )
                     return
@@ -286,8 +186,13 @@ class ExtrasModal(discord.ui.Modal, title="Timer & Party"):
         super().__init__()
         self.panel_view = view
         self.elapsed.default = "true" if presence.get("elapsed", True) else "false"
-        self.party_size.default = str(presence.get("party_size") or "")
-        self.party_max.default = str(presence.get("party_max") or "")
+        ps = presence.get("party_size")
+        if isinstance(ps, list) and len(ps) == 2:
+            self.party_size.default = str(ps[0])
+            self.party_max.default = str(ps[1])
+        else:
+            self.party_size.default = str(ps or "")
+            self.party_max.default = str(presence.get("party_max") or "")
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
@@ -305,9 +210,9 @@ class ExtrasModal(discord.ui.Modal, title="Timer & Party"):
 
 
 # ---------------------------------------------------------------------------
-# Main Panel View
+# Components V2 PanelView (exact /blush Container + Section + Separator look)
 # ---------------------------------------------------------------------------
-class PanelView(discord.ui.View):
+class PanelView(discord.ui.LayoutView):
     def __init__(
         self,
         *,
@@ -319,7 +224,7 @@ class PanelView(discord.ui.View):
         is_owner: bool,
         selected_id: str | None = None,
     ) -> None:
-        super().__init__(timeout=600)
+        super().__init__(timeout=600.0)
         self.owner_id = owner_id
         self.db = db
         self.workers = workers
@@ -328,7 +233,7 @@ class PanelView(discord.ui.View):
         self.is_owner = is_owner
         self.selected_id = selected_id or (str(accounts[0]["id"]) if accounts else None)
         self.screen = "home"
-        self._rebuild_components()
+        self.rebuild()
 
     @property
     def current_account(self) -> dict[str, Any] | None:
@@ -340,22 +245,22 @@ class PanelView(discord.ui.View):
         self.selected_id = str(self.accounts[0]["id"])
         return self.accounts[0]
 
-    def build_embed(self) -> discord.Embed:
-        acct = self.current_account
-        running = self.workers.is_running(str(acct["id"])) if acct else False
-        return build_panel_embed(
-            account=acct,
-            accounts=self.accounts,
-            grant=self.grant,
-            is_owner=self.is_owner,
-            worker_running=running,
-            screen=self.screen,
-        )
-
-    def _btn(self, label: str, style: discord.ButtonStyle, cb, *, row: int = 0, emoji: str | None = None) -> None:
-        b = discord.ui.Button(label=label, style=style, row=row, emoji=emoji)
+    def _btn(
+        self,
+        label: str,
+        style: discord.ButtonStyle,
+        cb,
+        *,
+        emoji_name: str | None = None,
+    ) -> discord.ui.Button:
+        kwargs: dict[str, Any] = {"label": label, "style": style}
+        if emoji_name:
+            em = partial(emoji_name)
+            if em is not None:
+                kwargs["emoji"] = em
+        b = discord.ui.Button(**kwargs)
         b.callback = cb
-        self.add_item(b)
+        return b
 
     def _make_status_cb(self, value: str):
         async def _cb(interaction: discord.Interaction) -> None:
@@ -369,84 +274,179 @@ class PanelView(discord.ui.View):
             await self._render(interaction)
         return _cb
 
-    def _rebuild_components(self) -> None:
-        self.clear_items()
-        acct = self.current_account
-        if not acct:
-            return
-
-        if self.screen == "status":
-            cur_status = str(acct.get("online_status") or "")
-            for value, label, emoji in STATUS_BUTTONS:
-                self._btn(
-                    label,
-                    discord.ButtonStyle.primary if cur_status == value else discord.ButtonStyle.secondary,
-                    self._make_status_cb(value),
-                    row=0,
-                    emoji=emoji,
-                )
-            self._btn("Back", discord.ButtonStyle.secondary, self._go("home"), row=1)
-            return
-
-        if self.screen == "edit":
-            self._btn("Text", discord.ButtonStyle.primary, self._on_edit_text, row=0)
-            self._btn("Images", discord.ButtonStyle.secondary, self._on_edit_images, row=0)
-            self._btn("Buttons", discord.ButtonStyle.secondary, self._on_edit_buttons, row=0)
-            self._btn("Timer", discord.ButtonStyle.secondary, self._on_edit_extras, row=0)
-            self._btn("Back", discord.ButtonStyle.secondary, self._go("home"), row=1)
-            return
-
-        if self.screen == "more":
-            self._btn("Presets", discord.ButtonStyle.primary, self._go("presets"), row=0)
-            self._btn("Refresh", discord.ButtonStyle.secondary, self._on_refresh, row=0)
-            self._btn("Unlink", discord.ButtonStyle.danger, self._on_unlink, row=0)
-            self._btn("Back", discord.ButtonStyle.secondary, self._go("home"), row=1)
-            return
-
-        if self.screen == "presets":
-            preset_opts = [
-                discord.SelectOption(label=p["label"], value=key, description=p["description"])
-                for key, p in PRESETS.items()
-            ]
-            preset_select = discord.ui.Select(placeholder="Choose a preset...", options=preset_opts, row=0)
-            preset_select.callback = self._on_select_preset
-            self.add_item(preset_select)
-            self._btn("Back", discord.ButtonStyle.secondary, self._go("more"), row=1)
-            return
-
-        # HOME: max 1 account switcher (only if 2+ accounts) + 4 obvious buttons
-        if len(self.accounts) > 1:
-            options = []
-            for a in self.accounts[:25]:
-                aid = str(a["id"])
-                label = str(a.get("label") or a.get("global_name") or a.get("username") or aid[:8])[:100]
-                desc = f"@{a.get('username') or a.get('target_user_id')} · {'On' if a.get('enabled') else 'Off'}"[:100]
-                options.append(discord.SelectOption(label=label, value=aid, description=desc, default=(aid == self.selected_id)))
-            acct_select = discord.ui.Select(placeholder="Switch account...", options=options, row=0)
-            acct_select.callback = self._on_select_account
-            self.add_item(acct_select)
-
-        enabled = bool(acct.get("enabled", False))
-        self._btn(
-            "Turn Off" if enabled else "Turn On",
-            discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
-            self._on_toggle,
-            row=1,
-        )
-        self._btn("Edit", discord.ButtonStyle.primary, self._go("edit"), row=1)
-        self._btn("Status", discord.ButtonStyle.secondary, self._go("status"), row=1)
-        self._btn("More", discord.ButtonStyle.secondary, self._go("more"), row=1)
-
     def _go(self, target: str):
         async def _cb(interaction: discord.Interaction) -> None:
             self.screen = target
             await self._render(interaction)
         return _cb
 
+    def rebuild(self) -> None:
+        self.clear_items()
+        container = discord.ui.Container(accent_color=INVISIBLE_COLOR)
+        self.add_item(container)
+
+        acct = self.current_account
+        if not acct:
+            max_accts = self.grant["max_accounts"] if self.grant else "∞"
+            head = (
+                f"-# bloom · Panel\n"
+                f"### {emoji('warning')} No accounts linked\n"
+                f"-# Run /link to connect your first account."
+            )
+            container.add_item(discord.ui.TextDisplay(head))
+            container.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
+            container.add_item(
+                discord.ui.TextDisplay(
+                    mid(
+                        stat("Accounts", f"0/{max_accts}"),
+                        stat("Access", _fmt_access_remaining(self.grant, self.is_owner)),
+                    )
+                )
+            )
+            container.add_item(discord.ui.TextDisplay("-# Official OAuth2 · no password or user token"))
+            return
+
+        presence = acct.get("presence") or {}
+        enabled = bool(acct.get("enabled", False))
+        running = self.workers.is_running(str(acct["id"]))
+        online_status = str(acct.get("online_status") or "")
+        label = str(acct.get("label") or acct.get("global_name") or acct.get("username") or "Account")
+        handle = f"@{acct.get('username')}" if acct.get("username") else str(acct.get("target_user_id", ""))
+        state_label = "Running" if (enabled and running) else ("Starting" if enabled else "Stopped")
+        dot = emoji("dot_on") if (enabled and running) else emoji("dot_off")
+        idx = next((i + 1 for i, a in enumerate(self.accounts) if str(a["id"]) == str(acct["id"])), 1)
+        thumb = acct.get("avatar_url") or None
+
+        act_type = str(presence.get("activity_type") or "playing").title()
+        details = str(presence.get("details") or "—")
+        state = str(presence.get("state") or "—")
+        btns = [b for b in (presence.get("buttons") or [])[:2] if b.get("label") and b.get("url")]
+        has_img = "Set" if presence.get("large_image") else "None"
+
+        if self.screen == "status":
+            head = f"-# {handle} · Status\n### {dot} {label}\n-# Currently {STATUS_LABELS.get(online_status, 'Default')}"
+            body = "Pick the status dot shown on your profile."
+            footer = "Applies in ~5 seconds"
+        elif self.screen == "edit":
+            head = f"-# {handle} · Edit Activity\n### {dot} {label}\n-# Choose what you want to update."
+            body = (
+                f"**{act_type}** · {details}\n"
+                f"{state}\n"
+                f"{mid(stat('Image', has_img), stat('Buttons', len(btns)), stat('Timer', 'On' if presence.get('elapsed', True) else 'Off'))}"
+            )
+            footer = "Changes go live in ~15 seconds"
+        elif self.screen == "more":
+            head = f"-# {handle} · More\n### {dot} {label}\n-# {state_label} · Access {_fmt_access_remaining(self.grant, self.is_owner)}"
+            body = "**Presets** · quick templates   **Refresh** · sync status   **Unlink** · remove account"
+            footer = "Run /link anytime to add another account"
+        elif self.screen == "presets":
+            head = f"-# {handle} · Presets\n### {emoji('gift')} {label}\n-# Choose a template to apply immediately."
+            body = "\n".join(f"**{p['label']}** · {p['description']}" for p in list(PRESETS.values())[:5])
+            footer = "Changes go live in ~15 seconds"
+        else:
+            head = (
+                f"-# {handle} · {idx}/{len(self.accounts)}\n"
+                f"### {dot} {label}\n"
+                f"-# {state_label} · {STATUS_LABELS.get(online_status, 'Default')} · Access {_fmt_access_remaining(self.grant, self.is_owner)}"
+            )
+            body = f"**{act_type}** · {details}\n{state}"
+            footer = "Tap Edit to change text, images, or buttons"
+
+        # 1 · Header beside avatar (Section)
+        if thumb:
+            container.add_item(discord.ui.Section(head, accessory=discord.ui.Thumbnail(thumb)))
+        else:
+            container.add_item(discord.ui.TextDisplay(head))
+
+        # 2 · Single clean divider
+        container.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
+
+        # 3 · Body lines
+        container.add_item(discord.ui.TextDisplay(body))
+
+        # 4 · Controls (inside the same container — pure /blush feel)
+        if self.screen == "status":
+            row = discord.ui.ActionRow()
+            cur_status = online_status
+            for value, s_label in STATUS_BUTTONS:
+                row.add_item(
+                    self._btn(
+                        s_label,
+                        discord.ButtonStyle.primary if cur_status == value else discord.ButtonStyle.secondary,
+                        self._make_status_cb(value),
+                        emoji_name=value,
+                    )
+                )
+            container.add_item(row)
+            back_row = discord.ui.ActionRow()
+            back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
+            container.add_item(back_row)
+        elif self.screen == "edit":
+            row = discord.ui.ActionRow()
+            row.add_item(self._btn("Text", discord.ButtonStyle.primary, self._on_edit_text))
+            row.add_item(self._btn("Images", discord.ButtonStyle.secondary, self._on_edit_images))
+            row.add_item(self._btn("Buttons", discord.ButtonStyle.secondary, self._on_edit_buttons))
+            row.add_item(self._btn("Timer", discord.ButtonStyle.secondary, self._on_edit_extras))
+            container.add_item(row)
+            back_row = discord.ui.ActionRow()
+            back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
+            container.add_item(back_row)
+        elif self.screen == "more":
+            row = discord.ui.ActionRow()
+            row.add_item(self._btn("Presets", discord.ButtonStyle.primary, self._go("presets"), emoji_name="gift"))
+            row.add_item(self._btn("Refresh", discord.ButtonStyle.secondary, self._on_refresh))
+            row.add_item(self._btn("Unlink", discord.ButtonStyle.danger, self._on_unlink))
+            container.add_item(row)
+            back_row = discord.ui.ActionRow()
+            back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
+            container.add_item(back_row)
+        elif self.screen == "presets":
+            preset_opts = [
+                discord.SelectOption(label=p["label"], value=key, description=p["description"])
+                for key, p in PRESETS.items()
+            ]
+            select = discord.ui.Select(placeholder="Choose a preset...", options=preset_opts)
+            select.callback = self._on_select_preset
+            srow = discord.ui.ActionRow()
+            srow.add_item(select)
+            container.add_item(srow)
+            back_row = discord.ui.ActionRow()
+            back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("more")))
+            container.add_item(back_row)
+        else:
+            if len(self.accounts) > 1:
+                options = []
+                for a in self.accounts[:25]:
+                    aid = str(a["id"])
+                    a_label = str(a.get("label") or a.get("global_name") or a.get("username") or aid[:8])[:100]
+                    desc = f"@{a.get('username') or a.get('target_user_id')} · {'On' if a.get('enabled') else 'Off'}"[:100]
+                    options.append(discord.SelectOption(label=a_label, value=aid, description=desc, default=(aid == self.selected_id)))
+                sel = discord.ui.Select(placeholder="Switch account...", options=options)
+                sel.callback = self._on_select_account
+                srow = discord.ui.ActionRow()
+                srow.add_item(sel)
+                container.add_item(srow)
+
+            row = discord.ui.ActionRow()
+            row.add_item(
+                self._btn(
+                    "Turn Off" if enabled else "Turn On",
+                    discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
+                    self._on_toggle,
+                )
+            )
+            row.add_item(self._btn("Edit", discord.ButtonStyle.primary, self._go("edit")))
+            row.add_item(self._btn("Status", discord.ButtonStyle.secondary, self._go("status")))
+            row.add_item(self._btn("More", discord.ButtonStyle.secondary, self._go("more")))
+            container.add_item(row)
+
+        # 5 · Muted footer (no divider above)
+        container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
+
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
             await interaction.response.send_message(
-                embed=build_error("Not your panel", hint="Run /panel to open your own."),
+                view=v2_error("Not your panel", hint="Run /panel to open your own."),
                 ephemeral=True,
             )
             return False
@@ -455,15 +455,14 @@ class PanelView(discord.ui.View):
     async def _reload(self) -> None:
         self.accounts = await self.db.list_user_accounts(self.owner_id)
         self.grant = await self.db.get_access_grant(self.owner_id)
-        self._rebuild_components()
+        self.rebuild()
 
     async def _render(self, interaction: discord.Interaction) -> None:
-        self._rebuild_components()
-        embed = self.build_embed()
+        self.rebuild()
         if interaction.response.is_done():
-            await interaction.edit_original_response(embed=embed, view=self)
+            await interaction.edit_original_response(view=self)
         else:
-            await interaction.response.edit_message(embed=embed, view=self)
+            await interaction.response.edit_message(view=self)
 
     async def patch_presence(self, interaction: discord.Interaction, patch: dict[str, Any]) -> None:
         acct = self.current_account

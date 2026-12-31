@@ -1,4 +1,4 @@
-"""User commands: /link, /accounts, /panel (defer-first so Discord never times out)."""
+"""User commands: /link, /accounts, /panel (blush Components V2 + instant defer)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from discord import app_commands
 from discord.ext import commands
 
 from oauth import build_authorize_url, make_pkce, make_state
-from ui.kit import build_card, build_error, mid, stat
+from ui.emojis import emoji
+from ui.kit import mid, stat, v2_card, v2_error
 from ui.panel import PanelView
 
 
@@ -21,7 +22,7 @@ class AccountsCog(commands.Cog):
         allowed, grant = await self.bot.db.has_active_access(interaction.user.id, self.bot.settings.owner_ids)
         if not allowed:
             await interaction.followup.send(
-                embed=build_error(
+                view=v2_error(
                     "No active access",
                     hint="Ask the bot owner to run /access for you.",
                 ),
@@ -30,7 +31,7 @@ class AccountsCog(commands.Cog):
             return False, None
         if not await self.bot.has_required_role(interaction.user.id):
             await interaction.followup.send(
-                embed=build_error(
+                view=v2_error(
                     "Access suspended",
                     hint="You are missing the required role in /blush.",
                     footer="Get the role back to resume automatically",
@@ -61,7 +62,7 @@ class AccountsCog(commands.Cog):
         max_accounts = int(grant["max_accounts"]) if grant else self.bot.settings.default_max_accounts
         if len(accounts) >= max_accounts:
             await interaction.followup.send(
-                embed=build_error(
+                view=v2_error(
                     "Account limit reached",
                     hint=f"You have {len(accounts)}/{max_accounts} linked accounts.",
                     footer="Unlink one inside /panel to add another",
@@ -92,12 +93,9 @@ class AccountsCog(commands.Cog):
             code_challenge=challenge,
         )
 
-        view = discord.ui.View(timeout=600)
-        view.add_item(discord.ui.Button(label="Authorize with Discord", style=discord.ButtonStyle.link, url=auth_url))
-
-        embed = build_card(
+        view, container = v2_card(
             context=f"{interaction.user.name} · Link",
-            headline="Authorize account",
+            headline=f"{emoji('gem')} Authorize account",
             subtext="Official OAuth2 PKCE · no password or user token.",
             lines=[
                 mid(
@@ -105,10 +103,14 @@ class AccountsCog(commands.Cog):
                     stat("Expires", f"<t:{int(expires_at.timestamp())}:R>"),
                 )
             ],
+            thumbnail=interaction.user.display_avatar.url,
             footer="One-time link · run /panel after authorizing",
             compact=True,
         )
-        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+        row = discord.ui.ActionRow()
+        row.add_item(discord.ui.Button(label="Authorize with Discord", style=discord.ButtonStyle.link, url=auth_url))
+        container.add_item(row)
+        await interaction.followup.send(view=view, ephemeral=True)
 
     @app_commands.command(name="accounts", description="List your linked Discord accounts and their status.")
     async def accounts(self, interaction: discord.Interaction) -> None:
@@ -118,15 +120,13 @@ class AccountsCog(commands.Cog):
             return
         accts = await self.bot.db.list_user_accounts(interaction.user.id)
         if not accts:
-            await interaction.followup.send(
-                embed=build_card(
-                    context=f"{interaction.user.name} · Accounts",
-                    headline="No accounts linked",
-                    subtext="Run /link to add your first account.",
-                    compact=True,
-                ),
-                ephemeral=True,
+            view, _ = v2_card(
+                context=f"{interaction.user.name} · Accounts",
+                headline="No accounts linked",
+                subtext="Run /link to add your first account.",
+                compact=True,
             )
+            await interaction.followup.send(view=view, ephemeral=True)
             return
 
         lines = []
@@ -134,23 +134,22 @@ class AccountsCog(commands.Cog):
             aid = str(a["id"])
             running = self.bot.workers.is_running(aid)
             enabled = bool(a.get("enabled", False))
-            dot = "●" if (enabled and running) else ("◐" if enabled else "○")
+            dot = emoji("dot_on") if (enabled and running) else emoji("dot_off")
             label = a.get("label") or a.get("global_name") or a.get("username") or aid[:8]
             handle = f"@{a.get('username')}" if a.get("username") else a.get("target_user_id", "")
             status = a.get("online_status") or "default"
             lines.append(mid(f"{dot} **{label}**", handle, stat("Status", status)))
 
         limit = grant["max_accounts"] if grant else "∞"
-        await interaction.followup.send(
-            embed=build_card(
-                context=f"{interaction.user.name} · Accounts",
-                headline=f"{len(accts)}/{limit} linked",
-                lines=lines,
-                footer="Open /panel to edit or toggle any account",
-                compact=True,
-            ),
-            ephemeral=True,
+        view, _ = v2_card(
+            context=f"{interaction.user.name} · Accounts",
+            headline=f"{len(accts)}/{limit} linked",
+            lines=lines,
+            thumbnail=interaction.user.display_avatar.url,
+            footer="Open /panel to edit or toggle any account",
+            compact=True,
         )
+        await interaction.followup.send(view=view, ephemeral=True)
 
     @app_commands.command(name="panel", description="Open the interactive multi-account Rich Presence panel.")
     async def panel(self, interaction: discord.Interaction) -> None:
@@ -167,7 +166,7 @@ class AccountsCog(commands.Cog):
             grant=grant,
             is_owner=interaction.user.id in self.bot.settings.owner_ids,
         )
-        await interaction.followup.send(embed=view.build_embed(), view=view, ephemeral=True)
+        await interaction.followup.send(view=view, ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:
