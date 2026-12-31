@@ -67,9 +67,9 @@ class RPCBot(commands.Bot):
         uid = int(user_id)
         if uid in self.settings.owner_ids:
             return True
-        role_id = self.settings.required_role_id
+        role_ids = self.settings.required_role_ids
         guild_id = self.settings.required_guild_id
-        if not role_id or not guild_id:
+        if not role_ids or not guild_id:
             return True
 
         key = str(uid)
@@ -88,7 +88,7 @@ class RPCBot(commands.Bot):
 
         try:
             member = await guild.fetch_member(uid)
-            ok = any(r.id == role_id for r in member.roles)
+            ok = any(r.id in role_ids for r in member.roles)
         except discord.NotFound:
             ok = False
         except Exception as exc:
@@ -148,7 +148,7 @@ class RPCBot(commands.Bot):
                 return
             suspended[owner_id] = int(time.time())
             self._save_notif_state()
-            log.info("Suspended user %s (missing required role %s)", owner_id, self.settings.required_role_id)
+            log.info("Suspended user %s (missing required roles %s)", owner_id, self.settings.required_role_ids)
             await self._send_dm(
                 uid,
                 build_card(
