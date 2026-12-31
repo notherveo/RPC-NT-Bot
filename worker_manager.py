@@ -103,7 +103,7 @@ def _build_presence_payload(account: dict[str, Any]) -> dict[str, Any]:
 
     large_image = raw.get("large_image")
     if isinstance(large_image, str) and large_image.strip():
-        payload["large_image"] = large_image.strip()[:512]
+        payload["large_image"] = large_image.strip()[:256]
         large_text = _clean_str(raw.get("large_text"), 128)
         if large_text:
             payload["large_text"] = large_text
@@ -113,7 +113,7 @@ def _build_presence_payload(account: dict[str, Any]) -> dict[str, Any]:
 
     small_image = raw.get("small_image")
     if isinstance(small_image, str) and small_image.strip():
-        payload["small_image"] = small_image.strip()[:512]
+        payload["small_image"] = small_image.strip()[:256]
         small_text = _clean_str(raw.get("small_text"), 128)
         if small_text:
             payload["small_text"] = small_text

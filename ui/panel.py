@@ -201,9 +201,19 @@ class TextModal(discord.ui.Modal, title="Edit Activity"):
 
 
 class ImagesModal(discord.ui.Modal, title="Edit Images"):
-    large_image = discord.ui.TextInput(label="Large Image URL or asset key", max_length=512, required=False)
+    large_image = discord.ui.TextInput(
+        label="Large Image (direct i.ibb.co URL or key)",
+        max_length=256,
+        required=False,
+        placeholder="https://i.ibb.co/xxxxx/image.png",
+    )
     large_text = discord.ui.TextInput(label="Large Image Tooltip", max_length=128, required=False)
-    small_image = discord.ui.TextInput(label="Small Image URL or asset key", max_length=512, required=False)
+    small_image = discord.ui.TextInput(
+        label="Small Image (direct i.ibb.co URL or key)",
+        max_length=256,
+        required=False,
+        placeholder="https://i.ibb.co/xxxxx/icon.png",
+    )
     small_text = discord.ui.TextInput(label="Small Image Tooltip", max_length=128, required=False)
 
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
