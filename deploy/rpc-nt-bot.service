@@ -1,0 +1,17 @@
+[Unit]
+Description=RPC-NT Private Discord Bot & Worker Manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/RPC-NT-Bot
+EnvironmentFile=/opt/RPC-NT-Bot/.env
+ExecStart=/opt/RPC-NT-Bot/.venv/bin/python /opt/RPC-NT-Bot/bot.py
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

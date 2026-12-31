@@ -1,0 +1,140 @@
+"""User commands: /link, /accounts, /panel."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from oauth import build_authorize_url, make_pkce, make_state
+from ui.panel import PanelView
+
+
+class AccountsCog(commands.Cog):
+    def __init__(self, bot: commands.Bot) -> None:
+        self.bot = bot
+
+    async def _ensure_access(self, interaction: discord.Interaction) -> tuple[bool, dict | None]:
+        allowed, grant = await self.bot.db.has_active_access(interaction.user.id, self.bot.settings.owner_ids)
+        if not allowed:
+            await interaction.response.send_message(
+                "You do not have active access. Ask the bot owner to run **`/access`** for you.",
+                ephemeral=True,
+            )
+            return False, None
+        return True, grant
+
+    @app_commands.command(name="link", description="Link a Discord account using OAuth2 (no password or user token).")
+    @app_commands.describe(label="Optional nickname for this account inside /panel (e.g. Main, Alt)")
+    async def link(self, interaction: discord.Interaction, label: str | None = None) -> None:
+        allowed, grant = await self._ensure_access(interaction)
+        if not allowed:
+            return
+
+        # Make sure owners always have a grant row for the FK in oauth_states / linked_accounts
+        if grant is None and interaction.user.id in self.bot.settings.owner_ids:
+            grant = await self.bot.db.upsert_access_grant(
+                discord_user_id=interaction.user.id,
+                granted_by=interaction.user.id,
+                expires_at=None,
+                max_accounts=25,
+                note="Auto-created owner grant",
+            )
+
+        accounts = await self.bot.db.list_user_accounts(interaction.user.id)
+        max_accounts = int(grant["max_accounts"]) if grant else self.bot.settings.default_max_accounts
+        if len(accounts) >= max_accounts:
+            await interaction.response.send_message(
+                f"Account limit reached (`{len(accounts)}/{max_accounts}`). Unlink one inside **`/panel`** first.",
+                ephemeral=True,
+            )
+            return
+
+        verifier, challenge = make_pkce()
+        state = make_state()
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+
+        await self.bot.db.create_oauth_state(
+            state=state,
+            owner_user_id=interaction.user.id,
+            code_verifier=verifier,
+            account_label=(label or "").strip()[:40],
+            redirect_uri=self.bot.settings.oauth_redirect_uri,
+            client_id=self.bot.settings.client_id,
+            expires_at=expires_at,
+        )
+
+        auth_url = build_authorize_url(
+            client_id=self.bot.settings.client_id,
+            redirect_uri=self.bot.settings.oauth_redirect_uri,
+            scopes=self.bot.settings.oauth_scopes,
+            state=state,
+            code_challenge=challenge,
+        )
+
+        view = discord.ui.View(timeout=600)
+        view.add_item(discord.ui.Button(label="Authorize with Discord", style=discord.ButtonStyle.link, url=auth_url))
+
+        embed = discord.Embed(
+            title="Link a Discord Account",
+            description=(
+                "Click **Authorize with Discord** below to link an account via official OAuth2 PKCE.\n\n"
+                "• **No password** and **no raw user token** required\n"
+                "• Link expires in **10 minutes** (one-time use)\n"
+                "• Once authorized, run **`/panel`** to control your presence"
+            ),
+            color=0x5865F2,
+        )
+        embed.set_footer(text=f"Linked accounts: {len(accounts)} / {max_accounts}")
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+
+    @app_commands.command(name="accounts", description="List your linked Discord accounts and their status.")
+    async def accounts(self, interaction: discord.Interaction) -> None:
+        allowed, grant = await self._ensure_access(interaction)
+        if not allowed:
+            return
+        accts = await self.bot.db.list_user_accounts(interaction.user.id)
+        if not accts:
+            await interaction.response.send_message("No accounts linked yet. Run **`/link`** to add one.", ephemeral=True)
+            return
+
+        lines = []
+        for a in accts:
+            aid = str(a["id"])
+            running = self.bot.workers.is_running(aid)
+            enabled = bool(a.get("enabled", False))
+            badge = "🟢" if (enabled and running) else ("🟡" if enabled else "🔴")
+            label = a.get("label") or a.get("global_name") or a.get("username") or aid[:8]
+            handle = f"@{a.get('username')}" if a.get("username") else a.get("target_user_id", "")
+            status = a.get("online_status") or "default"
+            lines.append(f"{badge} **{label}** (`{handle}`) — status `{status}`")
+
+        limit = grant["max_accounts"] if grant else "∞"
+        embed = discord.Embed(
+            title=f"Your Linked Accounts ({len(accts)}/{limit})",
+            description="\n".join(lines),
+            color=0x5865F2,
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(name="panel", description="Open the interactive multi-account Rich Presence panel.")
+    async def panel(self, interaction: discord.Interaction) -> None:
+        allowed, grant = await self._ensure_access(interaction)
+        if not allowed:
+            return
+        accts = await self.bot.db.list_user_accounts(interaction.user.id)
+        view = PanelView(
+            owner_id=interaction.user.id,
+            db=self.bot.db,
+            workers=self.bot.workers,
+            accounts=accts,
+            grant=grant,
+            is_owner=interaction.user.id in self.bot.settings.owner_ids,
+        )
+        await interaction.response.send_message(embed=view.build_embed(), view=view, ephemeral=True)
+
+
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(AccountsCog(bot))
