@@ -324,15 +324,55 @@ class WorkerManager:
             except Exception as exc:
                 log.warning("Failed to sync refreshed tokens for %s: %s", account_id[:8], exc)
 
-    async def reconcile(self) -> None:
-        """Align running rpc-cloud processes with Supabase state."""
+    async def reconcile(self, *, role_check=None, on_event=None) -> None:
+        """Align running rpc-cloud processes with Supabase state.
+
+        Optional callbacks:
+          - role_check(owner_id: str) -> Awaitable[bool]: returns False to suspend workers
+          - on_event(owner_id: str, event: str, grant: dict | None) -> Awaitable[None]
+            where event is one of: 'expiry_24h', 'expired', 'role_suspended', 'role_resumed'
+        """
         await self._push_refreshed_tokens()
 
         grants = await self.db.list_access_grants()
+        grants_by_owner: dict[str, dict[str, Any]] = {
+            str(g["discord_user_id"]): g for g in grants
+        }
         active_owners: set[str] = {str(uid) for uid in self.owner_ids}
-        for g in grants:
-            if not is_expired(g.get("expires_at")):
-                active_owners.add(str(g["discord_user_id"]))
+        suspended_owners: set[str] = set()
+        now_ts = time.time()
+
+        for owner_id, g in grants_by_owner.items():
+            if owner_id in {str(uid) for uid in self.owner_ids}:
+                continue
+            expires_at = g.get("expires_at")
+            if is_expired(expires_at):
+                if on_event is not None:
+                    await on_event(owner_id, "expired", g)
+                continue
+
+            if expires_at and on_event is not None:
+                try:
+                    from db import parse_iso
+                    dt = parse_iso(expires_at)
+                    if dt is not None:
+                        remaining = dt.timestamp() - now_ts
+                        if 0 < remaining <= 86400:
+                            await on_event(owner_id, "expiry_24h", g)
+                except Exception:
+                    pass
+
+            if role_check is not None:
+                has_role = await role_check(owner_id)
+                if not has_role:
+                    suspended_owners.add(owner_id)
+                    if on_event is not None:
+                        await on_event(owner_id, "role_suspended", g)
+                    continue
+                elif on_event is not None:
+                    await on_event(owner_id, "role_resumed", g)
+
+            active_owners.add(owner_id)
 
         accounts = await self.db.list_all_accounts()
         desired_ids: set[str] = set()
@@ -345,7 +385,8 @@ class WorkerManager:
 
             if not enabled or not has_access or not account.get("access_token"):
                 if account_id in self.workers:
-                    await self.stop_worker(account_id)
+                    # Keep account files when suspended/expired so resume is instant
+                    await self.stop_worker(account_id, remove_files=False)
                 continue
 
             desired_ids.add(account_id)

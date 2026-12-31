@@ -35,6 +35,8 @@ class Settings:
     default_max_accounts: int
     sync_interval_sec: int
     token_sync_interval_sec: int
+    required_guild_id: int | None
+    required_role_id: int | None
 
 
 def load_settings() -> Settings:
@@ -61,6 +63,12 @@ def load_settings() -> Settings:
     raw_guild = os.getenv("DEV_GUILD_ID", "").strip()
     dev_guild_id = int(raw_guild) if raw_guild.isdigit() else None
 
+    raw_req_guild = os.getenv("REQUIRED_GUILD_ID", "").strip()
+    required_guild_id = int(raw_req_guild) if raw_req_guild.isdigit() else dev_guild_id
+
+    raw_req_role = os.getenv("REQUIRED_ROLE_ID", "1542474257966301244").strip()
+    required_role_id = int(raw_req_role) if raw_req_role.isdigit() else None
+
     return Settings(
         bot_token=bot_token,
         owner_ids=_parse_int_set(os.getenv("OWNER_IDS", "")),
@@ -75,4 +83,6 @@ def load_settings() -> Settings:
         default_max_accounts=max(1, int(os.getenv("DEFAULT_MAX_ACCOUNTS", "5"))),
         sync_interval_sec=max(2, int(os.getenv("SYNC_INTERVAL_SEC", "5"))),
         token_sync_interval_sec=max(15, int(os.getenv("TOKEN_SYNC_INTERVAL_SEC", "60"))),
+        required_guild_id=required_guild_id,
+        required_role_id=required_role_id,
     )

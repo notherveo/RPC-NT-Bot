@@ -28,6 +28,16 @@ class AccountsCog(commands.Cog):
                 ephemeral=True,
             )
             return False, None
+        if not await self.bot.has_required_role(interaction.user.id):
+            await interaction.followup.send(
+                embed=build_error(
+                    "Access suspended",
+                    hint="You are missing the required role in /blush.",
+                    footer="Get the role back to resume automatically",
+                ),
+                ephemeral=True,
+            )
+            return False, None
         return True, grant
 
     @app_commands.command(name="link", description="Link a Discord account using OAuth2 (no password or user token).")
