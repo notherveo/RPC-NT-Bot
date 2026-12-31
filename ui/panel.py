@@ -21,7 +21,7 @@ from presets import PRESETS
 from ui.kit import build_card, build_error, mid, stat
 from worker_manager import WorkerManager
 
-VALID_ACTIVITY_TYPES = {"playing", "listening", "watching", "competing", "streaming"}
+VALID_ACTIVITY_TYPES = {"playing", "listening", "watching", "competing"}
 STATUS_LABELS = {
     "": "Default",
     "online": "Online",
@@ -154,19 +154,19 @@ def build_panel_embed(
 # Modals (zero DB calls before send_modal -> instant popup)
 # ---------------------------------------------------------------------------
 class TextModal(discord.ui.Modal, title="Edit Activity"):
+    name = discord.ui.TextInput(
+        label="Title / App Name (overrides bloom)",
+        max_length=128,
+        required=False,
+        placeholder="e.g. Hxmcord",
+    )
     details = discord.ui.TextInput(label="Line 1 (Details)", max_length=128, required=False)
     state = discord.ui.TextInput(label="Line 2 (State)", max_length=128, required=False)
     activity_type = discord.ui.TextInput(
-        label="Type (playing/streaming/listening/watching)",
+        label="Type (playing/listening/watching/competing)",
         max_length=20,
         required=False,
         placeholder="playing",
-    )
-    details_url = discord.ui.TextInput(
-        label="Line 1 URL (optional, underlines text)",
-        max_length=256,
-        required=False,
-        placeholder="https://...",
     )
     state_url = discord.ui.TextInput(
         label="Line 2 URL (optional, underlines text)",
@@ -178,10 +178,10 @@ class TextModal(discord.ui.Modal, title="Edit Activity"):
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
         super().__init__()
         self.panel_view = view
+        self.name.default = str(presence.get("name") or "")
         self.details.default = str(presence.get("details") or "")
         self.state.default = str(presence.get("state") or "")
         self.activity_type.default = str(presence.get("activity_type") or "playing")
-        self.details_url.default = str(presence.get("details_url") or "")
         self.state_url.default = str(presence.get("state_url") or "")
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
@@ -190,13 +190,12 @@ class TextModal(discord.ui.Modal, title="Edit Activity"):
         if act not in VALID_ACTIVITY_TYPES:
             act = "playing"
         patch: dict[str, Any] = {
+            "name": self.name.value.strip() or None,
             "details": self.details.value.strip(),
             "state": self.state.value.strip(),
             "activity_type": act,
         }
-        d_url = self.details_url.value.strip()
         s_url = self.state_url.value.strip()
-        patch["details_url"] = d_url if d_url.startswith(("https://", "http://")) else None
         patch["state_url"] = s_url if s_url.startswith(("https://", "http://")) else None
         await self.panel_view.patch_presence(interaction, patch)
 
