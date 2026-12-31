@@ -1,115 +1,58 @@
 // Supabase Edge Function: oauth-callback
-// Deploy with: supabase functions deploy oauth-callback --no-verify-jwt
+// Deploy with: Verify JWT = OFF (--no-verify-jwt)
 //
-// Discord redirects the user's browser here after clicking Authorize in /link.
-// No public IP or open port is required on the VPS!
-//
-// Required Edge Function secrets (auto-provided by Supabase):
-//   SUPABASE_URL
-//   SUPABASE_SERVICE_ROLE_KEY
+// NOTE: Supabase serves *.supabase.co Edge Function responses as text/plain
+// (never rendered HTML) to prevent phishing.
+// - By default, this returns a clean plain-text confirmation (no raw HTML tags).
+// - Optional: set Edge Function secret `SUCCESS_REDIRECT_URL` (e.g.
+//   https://theveo.wtf/linked) to 302-redirect users to web/linked.html on
+//   your own domain for the full dark glassmorphism page!
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const TOKEN_URL = "https://discord.com/api/v10/oauth2/token";
 const ME_URL = "https://discord.com/api/v10/users/@me";
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
+function respond(
+  ok: boolean,
+  title: string,
+  subtitle: string,
+  detail?: string,
+  userMeta?: { name?: string; handle?: string; avatar?: string },
+): Response {
+  const redirectBase = Deno.env.get("SUCCESS_REDIRECT_URL")?.trim();
+  if (redirectBase) {
+    const dest = new URL(redirectBase);
+    dest.searchParams.set("status", ok ? "ok" : "error");
+    dest.searchParams.set("title", title);
+    dest.searchParams.set("message", subtitle);
+    if (detail) dest.searchParams.set("detail", detail);
+    if (userMeta?.name) dest.searchParams.set("name", userMeta.name);
+    if (userMeta?.handle) dest.searchParams.set("handle", userMeta.handle);
+    if (userMeta?.avatar) dest.searchParams.set("avatar", userMeta.avatar);
+    return Response.redirect(dest.toString(), 302);
+  }
 
-function renderPage(title: string, subtitle: string, ok: boolean, detail?: string): Response {
-  const accent = ok ? "#5865F2" : "#ED4245";
-  const badge = ok ? "LINKED" : "ERROR";
-  const icon = ok ? "✓" : "!";
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>${escapeHtml(title)}</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      background: #0d0e12;
-      color: #f2f3f5;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    }
-    .card {
-      width: 100%;
-      max-width: 440px;
-      background: #161820;
-      border: 1px solid #262936;
-      border-radius: 18px;
-      padding: 32px 28px;
-      text-align: center;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.45);
-    }
-    .icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      margin: 0 auto 18px;
-      display: grid;
-      place-items: center;
-      font-size: 26px;
-      font-weight: 700;
-      background: ${accent}22;
-      color: ${accent};
-      border: 1px solid ${accent}55;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: ${accent}22;
-      color: ${accent};
-      margin-bottom: 12px;
-    }
-    h1 { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
-    p { font-size: 14px; color: #a7adbd; line-height: 1.55; }
-    .detail {
-      margin-top: 16px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: #101218;
-      border: 1px solid #232633;
-      color: #d7dbe6;
-      font-size: 13px;
-      word-break: break-word;
-    }
-    .hint { margin-top: 22px; font-size: 12px; color: #6e7487; }
-  </style>
-</head>
-<body>
-  <main class="card">
-    <div class="icon">${icon}</div>
-    <div class="badge">${badge}</div>
-    <h1>${escapeHtml(title)}</h1>
-    <p>${escapeHtml(subtitle)}</p>
-    ${detail ? `<div class="detail">${escapeHtml(detail)}</div>` : ""}
-    <div class="hint">You can close this tab and return to Discord.</div>
-  </main>
-</body>
-</html>`;
-  return new Response(html, {
+  const lines = [
+    ok ? "[LINKED] " + title : "[ERROR] " + title,
+    "",
+    subtitle,
+  ];
+  if (detail) {
+    lines.push("", detail);
+  }
+  lines.push("", "You can close this tab and return to Discord.");
+
+  return new Response(lines.join("\n"), {
     status: ok ? 200 : 400,
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 }
 
-function avatarUrl(user: { id: string; avatar?: string | null; discriminator?: string }): string {
+function avatarUrl(user: { id: string; avatar?: string | null }): string {
   if (user.avatar) {
     const ext = user.avatar.startsWith("a_") ? "gif" : "png";
     return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=128`;
@@ -123,19 +66,19 @@ Deno.serve(async (req: Request) => {
   const error = url.searchParams.get("error");
   if (error) {
     const desc = url.searchParams.get("error_description") ?? error;
-    return renderPage("Authorization cancelled", "Discord did not complete authorization.", false, desc);
+    return respond(false, "Authorization cancelled", "Discord did not complete authorization.", desc);
   }
 
   const code = url.searchParams.get("code")?.trim();
   const state = url.searchParams.get("state")?.trim();
   if (!code || !state) {
-    return renderPage("Invalid link", "Missing code or state parameter. Run /link again in Discord.", false);
+    return respond(false, "Invalid link", "Missing code or state parameter. Run /link again in Discord.");
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceKey) {
-    return renderPage("Server misconfigured", "Missing Supabase environment variables.", false);
+    return respond(false, "Server misconfigured", "Missing Supabase environment variables.");
   }
 
   const supabase = createClient(supabaseUrl, serviceKey, {
@@ -150,22 +93,22 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (stateErr || !stateRow) {
-    return renderPage("Link expired or invalid", "Run /link in Discord to generate a fresh authorization link.", false);
+    return respond(false, "Link expired or invalid", "Run /link in Discord to generate a fresh link.");
   }
   if (stateRow.used_at) {
-    return renderPage("Link already used", "This authorization link was already redeemed. Run /link for a new one.", false);
+    return respond(false, "Link already used", "This authorization link was already redeemed. Run /link for a new one.");
   }
   if (new Date(stateRow.expires_at).getTime() < Date.now()) {
-    return renderPage("Link expired", "This /link URL timed out. Run /link again in Discord.", false);
+    return respond(false, "Link expired", "This /link URL timed out. Run /link again in Discord.");
   }
 
-  // Mark state as used immediately (prevents replay)
+  // Mark state used immediately to prevent replay
   await supabase
     .from("oauth_states")
     .update({ used_at: new Date().toISOString() })
     .eq("state", state);
 
-  // 2) Exchange code via PKCE (Public Client — no client secret needed)
+  // 2) Exchange code via PKCE (Public Client)
   const form = new URLSearchParams({
     client_id: stateRow.client_id,
     grant_type: "authorization_code",
@@ -187,7 +130,7 @@ Deno.serve(async (req: Request) => {
   const tokenJson = await tokenResp.json().catch(() => ({}));
   if (!tokenResp.ok || !tokenJson.access_token) {
     const msg = tokenJson.error_description || tokenJson.error || `HTTP ${tokenResp.status}`;
-    return renderPage("Token exchange failed", "Discord rejected the authorization code.", false, String(msg));
+    return respond(false, "Token exchange failed", "Discord rejected the authorization code.", String(msg));
   }
 
   // 3) Fetch authorized Discord account profile
@@ -200,12 +143,13 @@ Deno.serve(async (req: Request) => {
   });
   const meJson = await meResp.json().catch(() => ({}));
   if (!meResp.ok || !meJson.id) {
-    return renderPage("Profile lookup failed", "Could not read your Discord account info.", false);
+    return respond(false, "Profile lookup failed", "Could not read your Discord account info.");
   }
 
   const expiresIn = Number(tokenJson.expires_in ?? 0);
   const tokenExpiresAt = expiresIn > 0 ? Math.floor(Date.now() / 1000) + expiresIn : 0;
-  const displayName = meJson.global_name || meJson.username || meJson.id;
+  const displayName = String(meJson.global_name || meJson.username || meJson.id);
+  const avatar = avatarUrl(meJson);
 
   // 4) Upsert linked account row (preserves existing presence config if re-linking)
   const { data: existing } = await supabase
@@ -221,7 +165,7 @@ Deno.serve(async (req: Request) => {
       .update({
         username: String(meJson.username ?? ""),
         global_name: String(meJson.global_name ?? ""),
-        avatar_url: avatarUrl(meJson),
+        avatar_url: avatar,
         label: stateRow.account_label || undefined,
         client_id: stateRow.client_id,
         access_token: String(tokenJson.access_token),
@@ -234,10 +178,9 @@ Deno.serve(async (req: Request) => {
       .eq("id", existing.id);
 
     if (updErr) {
-      return renderPage("Save failed", "Could not update the linked account.", false, updErr.message);
+      return respond(false, "Save failed", "Could not update the linked account.", updErr.message);
     }
   } else {
-    // Enforce max_accounts limit
     const { data: grant } = await supabase
       .from("access_grants")
       .select("max_accounts, expires_at")
@@ -245,7 +188,7 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (!grant || (grant.expires_at && new Date(grant.expires_at).getTime() < Date.now())) {
-      return renderPage("Access expired", "Your bot access is no longer active. Contact the owner.", false);
+      return respond(false, "Access expired", "Your bot access is no longer active. Contact the owner.");
     }
 
     const { count } = await supabase
@@ -254,10 +197,10 @@ Deno.serve(async (req: Request) => {
       .eq("owner_user_id", stateRow.owner_user_id);
 
     if ((count ?? 0) >= grant.max_accounts) {
-      return renderPage(
-        "Account limit reached",
-        `You already have ${count}/${grant.max_accounts} linked accounts. Unlink one first in /panel.`,
+      return respond(
         false,
+        "Account limit reached",
+        `You already have ${count}/${grant.max_accounts} linked accounts. Unlink one in /panel first.`,
       );
     }
 
@@ -266,7 +209,7 @@ Deno.serve(async (req: Request) => {
       target_user_id: String(meJson.id),
       username: String(meJson.username ?? ""),
       global_name: String(meJson.global_name ?? ""),
-      avatar_url: avatarUrl(meJson),
+      avatar_url: avatar,
       label: stateRow.account_label || displayName,
       client_id: stateRow.client_id,
       access_token: String(tokenJson.access_token),
@@ -278,14 +221,15 @@ Deno.serve(async (req: Request) => {
     });
 
     if (insErr) {
-      return renderPage("Save failed", "Could not store the linked account.", false, insErr.message);
+      return respond(false, "Save failed", "Could not store the linked account.", insErr.message);
     }
   }
 
-  return renderPage(
-    "Account linked!",
-    "Your Rich Presence worker will start automatically within a few seconds. Run /panel in Discord to customize it.",
+  return respond(
     true,
+    "Account linked",
+    "Your Rich Presence worker starts automatically in a few seconds. Run /panel in Discord to customize it.",
     `${displayName} (@${meJson.username})`,
+    { name: displayName, handle: String(meJson.username ?? ""), avatar },
   );
 });
