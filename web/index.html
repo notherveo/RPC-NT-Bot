@@ -3,293 +3,443 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>bloom — 24/7 Discord Rich Presence</title>
-  <meta name="description" content="Keep your Discord Rich Presence live 24/7. No user token, no password, no PC needed. Join /blush for free hosting." />
+  <title>bloom</title>
+  <meta name="description" content="Cloud Rich Presence for Discord. No user token, no password. Join /blush for free hosting." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #08090d;
-      --card: rgba(18, 20, 28, 0.78);
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f3f4f8;
-      --muted: #98a0b5;
-      --subtle: #666e85;
-      --accent: #5865f2;
-      --green: #3ba55d;
+      --bg: #09090b;
+      --surface: #0e0e11;
+      --surface-2: #141418;
+      --line: #1e1e23;
+      --line-strong: #2b2b33;
+      --text: #fafafa;
+      --muted: #8b8b96;
+      --dim: #56565f;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      background:
-        radial-gradient(760px 420px at 50% -12%, rgba(88, 101, 242, 0.22), transparent 65%),
-        radial-gradient(520px 360px at 88% 92%, rgba(139, 92, 246, 0.12), transparent 65%),
-        var(--bg);
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
       color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding: 40px 20px 56px;
+      min-height: 100vh;
     }
-    .wrap {
+
+    .shell {
       width: 100%;
-      max-width: 720px;
-      animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
     }
-    @keyframes rise {
-      from { opacity: 0; transform: translateY(16px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .nav {
+
+    /* Top bar */
+    header {
+      height: 72px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 64px;
+      border-bottom: 1px solid var(--line);
     }
+
     .brand {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
       display: flex;
-      align-items: center;
-      gap: 9px;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
     }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 12px rgba(59, 165, 93, 0.75);
-      animation: pulse 2.2s ease-in-out infinite;
+
+    .brand span {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--dim);
+      letter-spacing: 0.01em;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
-    .nav a {
+
+    .nav-link {
       font-size: 13px;
       font-weight: 500;
       color: var(--muted);
       text-decoration: none;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.02);
-      transition: color 0.15s, border-color 0.15s;
+      transition: color 0.15s ease;
     }
-    .nav a:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.2); }
 
-    .hero { text-align: center; }
-    .pill {
-      display: inline-flex;
+    .nav-link:hover { color: var(--text); }
+
+    /* Split hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 56px;
       align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
-      color: #c8cffd;
-      background: rgba(88, 101, 242, 0.14);
-      border: 1px solid rgba(88, 101, 242, 0.28);
-      margin-bottom: 22px;
+      padding: 88px 0 76px;
     }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 20px;
+    }
+
     h1 {
-      font-size: clamp(36px, 6vw, 54px);
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 1.06;
-      margin-bottom: 18px;
+      font-size: clamp(40px, 5.8vw, 62px);
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 1.02;
+      color: var(--text);
     }
-    .lead {
-      max-width: 520px;
-      margin: 0 auto 30px;
-      font-size: 16px;
+
+    .sub {
+      margin-top: 20px;
+      max-width: 400px;
+      font-size: 15px;
       line-height: 1.6;
       color: var(--muted);
     }
-    .cta {
+
+    .actions {
+      margin-top: 34px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 14px 26px;
-      border-radius: 14px;
-      background: var(--accent);
-      color: #fff;
-      font-size: 15px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 9px;
+      background: var(--text);
+      color: #09090b;
+      font-size: 14px;
       font-weight: 600;
+      letter-spacing: -0.01em;
       text-decoration: none;
-      box-shadow: 0 12px 32px rgba(88, 101, 242, 0.35);
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-    .cta:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .sub-cta {
-      margin-top: 12px;
-      font-size: 12px;
-      color: var(--subtle);
+      transition: opacity 0.15s ease, transform 0.15s ease;
     }
 
-    /* Mini Discord preview card */
-    .preview {
-      max-width: 390px;
-      margin: 48px auto 0;
-      background: #111218;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
-      text-align: left;
-    }
-    .preview-head {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    .btn-quiet {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px;
       color: var(--muted);
-      margin-bottom: 12px;
+      text-decoration: none;
+      border-bottom: 1px solid var(--line-strong);
+      padding-bottom: 2px;
+      transition: color 0.15s ease, border-color 0.15s ease;
     }
-    .preview-body {
+
+    .btn-quiet:hover { color: var(--text); border-color: var(--text); }
+
+    /* Authentic minimal preview */
+    .preview-frame {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 18px;
+    }
+
+    .preview-top {
       display: flex;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      margin-bottom: 16px;
     }
-    .art {
-      width: 62px;
-      height: 62px;
-      border-radius: 14px;
-      flex-shrink: 0;
-      background: linear-gradient(135deg, #5865f2, #8b5cf6);
-      display: grid;
-      place-items: center;
-      font-size: 24px;
-      font-weight: 800;
-      color: #fff;
-    }
-    .meta .title { font-size: 15px; font-weight: 700; color: var(--text); }
-    .meta .line { font-size: 13px; color: var(--muted); margin-top: 2px; }
-    .meta .timer { font-size: 12px; color: #57f287; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .pbtns {
-      margin-top: 14px;
-      display: grid;
-      gap: 8px;
-    }
-    .pbtn {
-      display: block;
-      text-align: center;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      transition: background 0.15s;
-    }
-    .pbtn:hover { background: rgba(255, 255, 255, 0.12); }
 
-    /* Features */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-top: 44px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-    }
-    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
-    .card p { font-size: 13px; line-height: 1.5; color: var(--muted); }
-
-    .steps {
-      margin-top: 32px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px 24px;
-      font-size: 13px;
+    .preview-label {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       color: var(--muted);
     }
-    .steps b { color: var(--text); }
 
-    footer {
-      margin-top: 56px;
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 2px;
+      background: var(--bg);
+    }
+
+    .mode-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--dim);
+      font-family: "Inter", sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .mode-switch button.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .rpc-card {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .rpc-row {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .rpc-art {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      background: #1c1c22;
+      border: 1px solid var(--line-strong);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .rpc-meta { min-width: 0; }
+    .rpc-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rpc-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .rpc-time {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: #6ee7b7;
+      margin-top: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rpc-buttons {
+      margin-top: 12px;
+      display: grid;
+      gap: 7px;
+    }
+
+    .rpc-btn {
+      display: block;
       text-align: center;
-      font-size: 12px;
-      color: var(--subtle);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      background: #1d1d24;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      padding: 8px 10px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .rpc-btn:hover { background: #24242d; border-color: #3a3a45; }
+
+    /* Spec strip (hairline editorial grid — no floating cards) */
+    .specs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .spec {
+      padding: 28px 24px 28px 0;
+    }
+
+    .spec + .spec {
+      padding-left: 24px;
+      border-left: 1px solid var(--line);
+    }
+
+    .spec-num {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--dim);
+      margin-bottom: 10px;
+    }
+
+    .spec h2 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+
+    .spec p {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    footer {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--dim);
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 780px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 40px;
+        padding: 56px 0 52px;
+      }
+      .specs {
+        grid-template-columns: 1fr;
+      }
+      .spec {
+        padding: 22px 0;
+      }
+      .spec + .spec {
+        padding-left: 0;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <nav class="nav">
-      <div class="brand"><span class="dot"></span> bloom</div>
-      <a href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush</a>
-    </nav>
+  <div class="shell">
+    <header>
+      <div class="brand">bloom <span>bloom.theveo.wtf</span></div>
+      <a class="nav-link" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">discord.gg/bJwEeK4wuZ</a>
+    </header>
 
-    <section class="hero">
-      <div class="pill">Free 24/7 Cloud Hosting · Zero User Token</div>
-      <h1>Stay online.<br/>No token needed.</h1>
-      <p class="lead">
-        Keep your custom Discord Rich Presence running 24/7 straight from the cloud — no PC left on, no password, no raw user token.
-      </p>
-      <a class="cta" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">
-        Join /blush for Free Hosting →
-      </a>
-      <div class="sub-cta">Authorized via official Discord OAuth2 · Manage everything with /panel</div>
-    </section>
-
-    <section class="preview" aria-label="Discord profile preview">
-      <div class="preview-head">Listening to /blush</div>
-      <div class="preview-body">
-        <div class="art">b</div>
-        <div class="meta">
-          <div class="title">Your cozy corner to unwind.</div>
-          <div class="line">bloom.theveo.wtf</div>
-          <div class="timer" id="timer">♪ 0:01 elapsed</div>
+    <main class="hero">
+      <div>
+        <div class="eyebrow">Cloud RPC · Free Hosting</div>
+        <h1>Always on.<br/>Zero tokens.</h1>
+        <p class="sub">
+          Host your Discord Rich Presence 24/7 without keeping a PC running or handing over your user token. Join /blush to get free access.
+        </p>
+        <div class="actions">
+          <a class="btn-primary" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">
+            Join /blush
+            <span aria-hidden="true">→</span>
+          </a>
+          <a class="btn-quiet" href="#how">How it works</a>
         </div>
       </div>
-      <div class="pbtns">
-        <a class="pbtn" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush</a>
-        <a class="pbtn" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Get Free Hosting</a>
+
+      <div class="preview-frame" aria-label="Activity preview">
+        <div class="preview-top">
+          <div class="preview-label" id="activityLabel">Listening to /blush</div>
+          <div class="mode-switch" role="tablist" aria-label="Activity type">
+            <button class="active" data-mode="listening" type="button">Listening</button>
+            <button data-mode="playing" type="button">Playing</button>
+          </div>
+        </div>
+        <div class="rpc-card">
+          <div class="rpc-row">
+            <div class="rpc-art">b.</div>
+            <div class="rpc-meta">
+              <div class="rpc-title">Your cozy corner to unwind.</div>
+              <div class="rpc-sub">bloom.theveo.wtf</div>
+              <div class="rpc-time" id="timer">00:48 elapsed</div>
+            </div>
+          </div>
+          <div class="rpc-buttons">
+            <a class="rpc-btn" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush</a>
+            <a class="rpc-btn" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Free Hosting</a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section class="specs" id="how">
+      <div class="spec">
+        <div class="spec-num">01 / Auth</div>
+        <h2>Official OAuth2 PKCE</h2>
+        <p>Scoped strictly to Rich Presence. No password, no raw user token, nothing sensitive ever leaves Discord.</p>
+      </div>
+      <div class="spec">
+        <div class="spec-num">02 / Setup</div>
+        <h2>Join /blush, run /link</h2>
+        <p>Authorize your account in one click from Discord. A dedicated worker starts automatically in seconds.</p>
+      </div>
+      <div class="spec">
+        <div class="spec-num">03 / Control</div>
+        <h2>Edit live in /panel</h2>
+        <p>Change text, images, clickable links, buttons, status mode, and multiple accounts directly inside Discord.</p>
       </div>
     </section>
 
-    <section class="grid">
-      <div class="card">
-        <h3>No user token</h3>
-        <p>Uses official Discord OAuth2 PKCE scoped only to Rich Presence. Never asks for your token or password.</p>
-      </div>
-      <div class="card">
-        <h3>24/7 cloud workers</h3>
-        <p>Your presence stays live even when your PC, laptop, or Discord desktop app is completely closed.</p>
-      </div>
-      <div class="card">
-        <h3>Live /panel control</h3>
-        <p>Edit text, images, clickable links, buttons, status mode, and multiple accounts directly inside Discord.</p>
-      </div>
-    </section>
-
-    <div class="steps">
-      <span><b>1.</b> Join /blush</span>
-      <span><b>2.</b> Link via /link</span>
-      <span><b>3.</b> Customize in /panel</span>
-    </div>
-
-    <footer>bloom.theveo.wtf · Powered by Discord Social SDK</footer>
+    <footer>
+      <span>bloom · free cloud rpc</span>
+      <a href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush →</a>
+    </footer>
   </div>
 
   <script>
-    let sec = 1;
-    const el = document.getElementById("timer");
+    let sec = 48;
+    const timer = document.getElementById("timer");
     setInterval(() => {
       sec += 1;
-      const m = Math.floor(sec / 60);
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
       const s = String(sec % 60).padStart(2, "0");
-      el.textContent = `♪ ${m}:${s} elapsed`;
+      timer.textContent = `${m}:${s} elapsed`;
     }, 1000);
+
+    const label = document.getElementById("activityLabel");
+    document.querySelectorAll(".mode-switch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-switch button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        label.textContent = btn.dataset.mode === "playing" ? "Playing /blush" : "Listening to /blush";
+      });
+    });
   </script>
 </body>
 </html>

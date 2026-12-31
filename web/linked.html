@@ -3,17 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>RPC-NT · Account Link</title>
+  <title>bloom — Linked</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #08090d;
-      --surface: rgba(19, 21, 29, 0.82);
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f3f4f8;
-      --muted: #9aa1b4;
-      --accent: #5865f2;
-      --ok: #3ba55d;
-      --err: #ed4245;
+      --bg: #09090b;
+      --surface: #0e0e11;
+      --surface-2: #141418;
+      --line: #1e1e23;
+      --line-strong: #2b2b33;
+      --text: #fafafa;
+      --muted: #8b8b96;
+      --dim: #56565f;
+      --ok: #6ee7b7;
+      --err: #fca5a5;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -21,177 +26,123 @@
       display: grid;
       place-items: center;
       padding: 24px;
-      background:
-        radial-gradient(640px 380px at 50% -10%, rgba(88, 101, 242, 0.22), transparent 65%),
-        radial-gradient(480px 320px at 85% 95%, rgba(124, 92, 255, 0.14), transparent 65%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    .card {
+    .panel {
       width: 100%;
-      max-width: 420px;
+      max-width: 400px;
       background: var(--surface);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 36px 30px 30px;
-      text-align: center;
-      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    @keyframes rise {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .avatar-wrap {
-      position: relative;
-      width: 72px;
-      height: 72px;
-      margin: 0 auto 20px;
-    }
-    .avatar {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid rgba(255, 255, 255, 0.12);
-      background: #1a1d28;
-      display: grid;
-      place-items: center;
-      font-size: 28px;
-      font-weight: 700;
-    }
-    .badge-dot {
-      position: absolute;
-      right: 1px;
-      bottom: 1px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--ok);
-      border: 3px solid #13151d;
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      color: #fff;
-      font-weight: 800;
-    }
-    .badge-dot.err { background: var(--err); }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #cdd3ff;
-      background: rgba(88, 101, 242, 0.16);
-      border: 1px solid rgba(88, 101, 242, 0.3);
-      margin-bottom: 14px;
-    }
-    .pill.err {
-      color: #ffb8b9;
-      background: rgba(237, 66, 69, 0.14);
-      border-color: rgba(237, 66, 69, 0.32);
-    }
-    h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
-    p { font-size: 14px; line-height: 1.55; color: var(--muted); }
-    .user-chip {
-      margin: 20px auto 0;
-      padding: 12px 16px;
+      border: 1px solid var(--line);
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
+      padding: 28px;
+    }
+    .top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      font-size: 13px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 22px;
     }
-    .user-chip .name { font-weight: 600; color: var(--text); }
-    .user-chip .handle { color: var(--muted); font-size: 12px; }
-    .live {
-      font-size: 11px;
+    .brand {
+      font-size: 14px;
       font-weight: 600;
-      color: #7ee79f;
-      background: rgba(59, 165, 93, 0.14);
-      border: 1px solid rgba(59, 165, 93, 0.3);
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
+      letter-spacing: -0.02em;
     }
-    .footer {
-      margin-top: 24px;
-      font-size: 12px;
-      color: #6b7285;
+    .status {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ok);
     }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: #cdd3ff;
-      background: rgba(88, 101, 242, 0.12);
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 12px;
+    .status.err { color: var(--err); }
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .account {
+      margin-top: 22px;
+      padding: 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--line-strong);
+      flex-shrink: 0;
+    }
+    .acc-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .acc-handle {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .foot {
+      margin-top: 22px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--dim);
     }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="avatar-wrap">
-      <div id="avatarBox" class="avatar">✓</div>
-      <div id="dot" class="badge-dot">✓</div>
+  <main class="panel">
+    <div class="top">
+      <div class="brand">bloom</div>
+      <div id="status" class="status">Linked</div>
     </div>
-    <div id="pill" class="pill">Linked</div>
     <h1 id="title">Account linked</h1>
-    <p id="message">Your Rich Presence worker starts automatically in a few seconds. Run <code>/panel</code> in Discord to customize it.</p>
-    <div id="chip" class="user-chip" style="display:none">
-      <div style="text-align:left">
-        <div id="chipName" class="name"></div>
-        <div id="chipHandle" class="handle"></div>
+    <p id="message">Your worker starts automatically in a few seconds. Run /panel in Discord to customize your presence.</p>
+    <div id="account" class="account">
+      <img id="avatar" class="avatar" alt="" style="display:none" />
+      <div>
+        <div id="accName" class="acc-name"></div>
+        <div id="accHandle" class="acc-handle"></div>
       </div>
-      <div class="live">Live</div>
     </div>
-    <div class="footer">You can close this tab and return to Discord.</div>
+    <div class="foot">Close this tab and return to Discord.</div>
   </main>
 
   <script>
     const q = new URLSearchParams(location.search);
     const ok = (q.get("status") || "ok") === "ok";
-    const title = q.get("title");
-    const message = q.get("message");
+    const statusEl = document.getElementById("status");
+    if (!ok) {
+      statusEl.textContent = "Error";
+      statusEl.classList.add("err");
+    }
+    if (q.get("title")) document.getElementById("title").textContent = q.get("title");
+    if (q.get("message")) document.getElementById("message").textContent = q.get("message");
     const name = q.get("name");
     const handle = q.get("handle");
     const avatar = q.get("avatar");
-
-    if (title) document.getElementById("title").textContent = title;
-    if (message) document.getElementById("message").textContent = message;
-
-    const pill = document.getElementById("pill");
-    const dot = document.getElementById("dot");
-    if (!ok) {
-      pill.textContent = "Error";
-      pill.classList.add("err");
-      dot.textContent = "!";
-      dot.classList.add("err");
-      document.getElementById("avatarBox").textContent = "!";
-    } else if (avatar && avatar.startsWith("https://")) {
-      const img = document.createElement("img");
-      img.src = avatar;
-      img.className = "avatar";
-      img.alt = "Avatar";
-      document.getElementById("avatarBox").replaceWith(img);
-    }
-
     if (name || handle) {
-      document.getElementById("chip").style.display = "flex";
-      document.getElementById("chipName").textContent = name || handle;
-      document.getElementById("chipHandle").textContent = handle ? "@" + handle : "";
+      document.getElementById("account").style.display = "flex";
+      document.getElementById("accName").textContent = name || handle;
+      document.getElementById("accHandle").textContent = handle ? "@" + handle : "";
+      if (avatar && avatar.startsWith("https://")) {
+        const img = document.getElementById("avatar");
+        img.src = avatar;
+        img.style.display = "block";
+      }
     }
   </script>
 </body>
