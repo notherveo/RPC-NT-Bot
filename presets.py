@@ -15,7 +15,7 @@ PRESETS: dict[str, dict[str, Any]] = {
             "details": "Your cozy corner to unwind.",
             "state": "bloom.theveo.wtf",
             "state_url": "https://bloom.theveo.wtf",
-            "large_image": "https://bloom.theveo.wtf/assets/pfp.jpg",
+            "large_image": "https://bloom.theveo.wtf/assets/blush-staff.jpg",
             "large_text": "/blush",
             "small_image": "",
             "small_text": "",

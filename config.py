@@ -37,6 +37,8 @@ class Settings:
     token_sync_interval_sec: int
     required_guild_id: int | None
     required_role_id: int | None
+    allowed_guild_id: int
+    ticket_category_id: int
 
 
 def load_settings() -> Settings:
@@ -69,6 +71,12 @@ def load_settings() -> Settings:
     raw_req_role = os.getenv("REQUIRED_ROLE_ID", "1542474257966301244").strip()
     required_role_id = int(raw_req_role) if raw_req_role.isdigit() else None
 
+    raw_allowed_guild = os.getenv("ALLOWED_GUILD_ID", "1541828100457894002").strip()
+    allowed_guild_id = int(raw_allowed_guild) if raw_allowed_guild.isdigit() else 1541828100457894002
+
+    raw_ticket_cat = os.getenv("TICKET_CATEGORY_ID", "1588109110312702123").strip()
+    ticket_category_id = int(raw_ticket_cat) if raw_ticket_cat.isdigit() else 1588109110312702123
+
     return Settings(
         bot_token=bot_token,
         owner_ids=_parse_int_set(os.getenv("OWNER_IDS", "")),
@@ -85,4 +93,6 @@ def load_settings() -> Settings:
         token_sync_interval_sec=max(15, int(os.getenv("TOKEN_SYNC_INTERVAL_SEC", "60"))),
         required_guild_id=required_guild_id,
         required_role_id=required_role_id,
+        allowed_guild_id=allowed_guild_id,
+        ticket_category_id=ticket_category_id,
     )

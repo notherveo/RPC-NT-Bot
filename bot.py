@@ -27,6 +27,7 @@ log = logging.getLogger("rpc-bot")
 class RPCBot(commands.Bot):
     def __init__(self, settings: Settings) -> None:
         intents = discord.Intents.default()
+        intents.members = True
         super().__init__(command_prefix="!", intents=intents)
         self.settings = settings
         self.db = SupabaseDB(settings.supabase_url, settings.supabase_service_role_key)
@@ -178,6 +179,11 @@ class RPCBot(commands.Bot):
         await self.db.start()
         await self.load_extension("cogs.access")
         await self.load_extension("cogs.accounts")
+        await self.load_extension("cogs.welcome")
+
+        from cogs.welcome import AskAccessView, CloseTicketView
+        self.add_view(AskAccessView(self))
+        self.add_view(CloseTicketView(self))
 
         if self.settings.dev_guild_id:
             guild = discord.Object(id=self.settings.dev_guild_id)
