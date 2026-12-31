@@ -33,6 +33,7 @@ class RPCBot(commands.Bot):
             token_sync_interval_sec=settings.token_sync_interval_sec,
         )
         self._cleanup_counter = 0
+        self._blink_on = True
 
     async def setup_hook(self) -> None:
         await self.db.start()
@@ -50,9 +51,30 @@ class RPCBot(commands.Bot):
 
         self.sync_workers_loop.change_interval(seconds=self.settings.sync_interval_sec)
         self.sync_workers_loop.start()
+        self.blink_status_loop.start()
 
     async def on_ready(self) -> None:
         log.info("Logged in as %s (%s)", self.user, self.user.id if self.user else "?")
+        await self.change_presence(
+            status=discord.Status.dnd,
+            activity=discord.CustomActivity(name="● booming 24/7"),
+        )
+
+    @tasks.loop(seconds=5)
+    async def blink_status_loop(self) -> None:
+        self._blink_on = not self._blink_on
+        label = "● booming 24/7" if self._blink_on else "○ booming 24/7"
+        try:
+            await self.change_presence(
+                status=discord.Status.dnd,
+                activity=discord.CustomActivity(name=label),
+            )
+        except Exception as exc:
+            log.debug("Presence blink skipped: %s", exc)
+
+    @blink_status_loop.before_loop
+    async def before_blink(self) -> None:
+        await self.wait_until_ready()
 
     @tasks.loop(seconds=5)
     async def sync_workers_loop(self) -> None:
@@ -70,6 +92,7 @@ class RPCBot(commands.Bot):
 
     async def close(self) -> None:
         self.sync_workers_loop.cancel()
+        self.blink_status_loop.cancel()
         await self.workers.stop_all()
         await self.db.close()
         await super().close()

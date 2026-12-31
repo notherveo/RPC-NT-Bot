@@ -91,3 +91,7 @@ alter table public.linked_accounts enable row level security;
 revoke all on table public.access_grants from anon, authenticated;
 revoke all on table public.oauth_states from anon, authenticated;
 revoke all on table public.linked_accounts from anon, authenticated;
+
+grant select, insert, update, delete on table public.access_grants to service_role;
+grant select, insert, update, delete on table public.oauth_states to service_role;
+grant select, insert, update, delete on table public.linked_accounts to service_role;

@@ -1,4 +1,4 @@
-"""User commands: /link, /accounts, /panel."""
+"""User commands: /link, /accounts, /panel (blush-style UI)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from oauth import build_authorize_url, make_pkce, make_state
+from ui.kit import build_card, build_error, mid, stat
 from ui.panel import PanelView
 
 
@@ -20,7 +21,10 @@ class AccountsCog(commands.Cog):
         allowed, grant = await self.bot.db.has_active_access(interaction.user.id, self.bot.settings.owner_ids)
         if not allowed:
             await interaction.response.send_message(
-                "You do not have active access. Ask the bot owner to run **`/access`** for you.",
+                embed=build_error(
+                    "No active access",
+                    hint="Ask the bot owner to run /access for you.",
+                ),
                 ephemeral=True,
             )
             return False, None
@@ -33,7 +37,6 @@ class AccountsCog(commands.Cog):
         if not allowed:
             return
 
-        # Make sure owners always have a grant row for the FK in oauth_states / linked_accounts
         if grant is None and interaction.user.id in self.bot.settings.owner_ids:
             grant = await self.bot.db.upsert_access_grant(
                 discord_user_id=interaction.user.id,
@@ -47,7 +50,11 @@ class AccountsCog(commands.Cog):
         max_accounts = int(grant["max_accounts"]) if grant else self.bot.settings.default_max_accounts
         if len(accounts) >= max_accounts:
             await interaction.response.send_message(
-                f"Account limit reached (`{len(accounts)}/{max_accounts}`). Unlink one inside **`/panel`** first.",
+                embed=build_error(
+                    "Account limit reached",
+                    hint=f"You have {len(accounts)}/{max_accounts} linked accounts.",
+                    footer="Unlink one inside /panel to add another",
+                ),
                 ephemeral=True,
             )
             return
@@ -77,17 +84,19 @@ class AccountsCog(commands.Cog):
         view = discord.ui.View(timeout=600)
         view.add_item(discord.ui.Button(label="Authorize with Discord", style=discord.ButtonStyle.link, url=auth_url))
 
-        embed = discord.Embed(
-            title="Link a Discord Account",
-            description=(
-                "Click **Authorize with Discord** below to link an account via official OAuth2 PKCE.\n\n"
-                "• **No password** and **no raw user token** required\n"
-                "• Link expires in **10 minutes** (one-time use)\n"
-                "• Once authorized, run **`/panel`** to control your presence"
-            ),
-            color=0x5865F2,
+        embed = build_card(
+            context=f"{interaction.user.name} · Link",
+            headline="Authorize account",
+            subtext="Official OAuth2 PKCE · no password or user token.",
+            lines=[
+                mid(
+                    stat("Accounts", f"{len(accounts)}/{max_accounts}"),
+                    stat("Expires", f"<t:{int(expires_at.timestamp())}:R>"),
+                )
+            ],
+            footer="One-time link · run /panel after authorizing",
+            compact=True,
         )
-        embed.set_footer(text=f"Linked accounts: {len(accounts)} / {max_accounts}")
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
     @app_commands.command(name="accounts", description="List your linked Discord accounts and their status.")
@@ -97,7 +106,15 @@ class AccountsCog(commands.Cog):
             return
         accts = await self.bot.db.list_user_accounts(interaction.user.id)
         if not accts:
-            await interaction.response.send_message("No accounts linked yet. Run **`/link`** to add one.", ephemeral=True)
+            await interaction.response.send_message(
+                embed=build_card(
+                    context=f"{interaction.user.name} · Accounts",
+                    headline="No accounts linked",
+                    subtext="Run /link to add your first account.",
+                    compact=True,
+                ),
+                ephemeral=True,
+            )
             return
 
         lines = []
@@ -105,19 +122,23 @@ class AccountsCog(commands.Cog):
             aid = str(a["id"])
             running = self.bot.workers.is_running(aid)
             enabled = bool(a.get("enabled", False))
-            badge = "🟢" if (enabled and running) else ("🟡" if enabled else "🔴")
+            dot = "●" if (enabled and running) else ("◐" if enabled else "○")
             label = a.get("label") or a.get("global_name") or a.get("username") or aid[:8]
             handle = f"@{a.get('username')}" if a.get("username") else a.get("target_user_id", "")
             status = a.get("online_status") or "default"
-            lines.append(f"{badge} **{label}** (`{handle}`) — status `{status}`")
+            lines.append(mid(f"{dot} **{label}**", handle, stat("Status", status)))
 
         limit = grant["max_accounts"] if grant else "∞"
-        embed = discord.Embed(
-            title=f"Your Linked Accounts ({len(accts)}/{limit})",
-            description="\n".join(lines),
-            color=0x5865F2,
+        await interaction.response.send_message(
+            embed=build_card(
+                context=f"{interaction.user.name} · Accounts",
+                headline=f"{len(accts)}/{limit} linked",
+                lines=lines,
+                footer="Open /panel to edit or toggle any account",
+                compact=True,
+            ),
+            ephemeral=True,
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="panel", description="Open the interactive multi-account Rich Presence panel.")
     async def panel(self, interaction: discord.Interaction) -> None:

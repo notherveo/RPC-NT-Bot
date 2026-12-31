@@ -1,44 +1,44 @@
-"""Interactive dark-mode Discord /panel view (Roxy-inspired multi-account Rich Presence control)."""
+"""Interactive /panel view styled in blush's Swiss-editorial minimal aesthetic."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import discord
 
 from db import SupabaseDB
 from presets import PRESETS
+from ui.kit import build_card, build_error, mid, stat
 from worker_manager import WorkerManager
 
 VALID_ACTIVITY_TYPES = {"playing", "listening", "watching", "competing", "streaming"}
 VALID_DISPLAY_TYPES = {"name", "state", "details"}
 STATUS_LABELS = {
-    "": "Default (untouched)",
-    "online": "🟢 Online",
-    "idle": "🌙 Idle",
-    "dnd": "⛔ Do Not Disturb",
-    "invisible": "⚪ Invisible",
+    "": "Default",
+    "online": "Online",
+    "idle": "Idle",
+    "dnd": "Do Not Disturb",
+    "invisible": "Invisible",
 }
 
 
 def _fmt_access_remaining(grant: dict[str, Any] | None, is_owner: bool) -> str:
     if is_owner and not grant:
-        return "Owner (lifetime)"
+        return "Lifetime"
     if not grant:
         return "None"
     expires_at = grant.get("expires_at")
     if not expires_at:
         return "Lifetime"
     dt = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
-    ts = int(dt.timestamp())
-    return f"<t:{ts}:R>"
+    return f"<t:{int(dt.timestamp())}:R>"
 
 
 def _fmt_token_expiry(account: dict[str, Any]) -> str:
     exp = int(account.get("token_expires_at") or 0)
     if exp <= 0:
-        return "Auto-refresh"
+        return "Auto"
     return f"<t:{exp}:R>"
 
 
@@ -51,92 +51,72 @@ def build_panel_embed(
     worker_running: bool,
 ) -> discord.Embed:
     if not account:
-        embed = discord.Embed(
-            title="RPC-NT Control Panel",
-            description=(
-                "No Discord accounts linked yet.\n\n"
-                "Run **`/link`** to authorize your first account with Discord OAuth2 (no password, no user token)."
-            ),
-            color=0x5865F2,
+        max_accts = grant["max_accounts"] if grant else "∞"
+        return build_card(
+            context="RPC-NT · Panel",
+            headline="No accounts linked",
+            subtext="Run /link to authorize your first account with OAuth2.",
+            lines=[
+                mid(
+                    stat("Accounts", f"0/{max_accts}"),
+                    stat("Access", _fmt_access_remaining(grant, is_owner)),
+                )
+            ],
+            footer="No password or user token required · token-free Social SDK",
+            compact=True,
         )
-        embed.add_field(name="Access", value=_fmt_access_remaining(grant, is_owner), inline=True)
-        embed.add_field(
-            name="Accounts",
-            value=f"0 / {grant['max_accounts'] if grant else '∞'}",
-            inline=True,
-        )
-        embed.set_footer(text="Token-free Social SDK • 24/7 Cloud Presence")
-        return embed
 
     presence = account.get("presence") or {}
     enabled = bool(account.get("enabled", False))
     online_status = str(account.get("online_status") or "")
-    label = account.get("label") or account.get("global_name") or account.get("username") or "Account"
-    handle = f"@{account.get('username')}" if account.get("username") else account.get("target_user_id", "")
+    label = str(account.get("label") or account.get("global_name") or account.get("username") or "Account")
+    handle = f"@{account.get('username')}" if account.get("username") else str(account.get("target_user_id", ""))
 
-    color = 0x57F287 if (enabled and worker_running) else (0xFEE75C if enabled else 0xED4245)
-    worker_text = (
-        "🟢 Running" if (enabled and worker_running) else ("🟡 Starting / Syncing" if enabled else "🔴 Stopped")
+    state_label = (
+        "Running" if (enabled and worker_running) else ("Starting" if enabled else "Stopped")
     )
+    dot = "●" if (enabled and worker_running) else ("◐" if enabled else "○")
 
-    embed = discord.Embed(
-        title=f"RPC-NT Panel — {label}",
-        description=f"**Account:** `{handle}`  •  **Status:** {worker_text}",
-        color=color,
-    )
-    if account.get("avatar_url"):
-        embed.set_thumbnail(url=account["avatar_url"])
-
-    # Status section (Social SDK SetOnlineStatus)
-    embed.add_field(
-        name="Status Mode",
-        value=STATUS_LABELS.get(online_status, online_status),
-        inline=True,
-    )
-    embed.add_field(
-        name="Access",
-        value=_fmt_access_remaining(grant, is_owner),
-        inline=True,
-    )
-    embed.add_field(
-        name="Token Refresh",
-        value=_fmt_token_expiry(account),
-        inline=True,
-    )
-
-    # Activity preview section
     act_type = str(presence.get("activity_type") or "playing").title()
     details = str(presence.get("details") or "—")
     state = str(presence.get("state") or "—")
     elapsed = "On" if presence.get("elapsed", True) else "Off"
     party_size = presence.get("party_size")
     party_max = presence.get("party_max")
-    party_txt = f"{party_size} / {party_max}" if party_size and party_max else "Off"
-
-    preview_lines = [
-        f"**Type:** `{act_type}`  •  **Elapsed Timer:** `{elapsed}`  •  **Party:** `{party_txt}`",
-        f"**Details:** {details}",
-        f"**State:** {state}",
+    party_txt = f"{party_size}/{party_max}" if party_size and party_max else "Off"
+    buttons = [
+        b for b in (presence.get("buttons") or [])[:2] if b.get("label") and b.get("url")
     ]
-    if presence.get("large_image"):
-        preview_lines.append(f"**Large Image:** Set (`{presence.get('large_text') or 'no tooltip'}`)")
-    if presence.get("small_image"):
-        preview_lines.append(f"**Small Image:** Set (`{presence.get('small_text') or 'no tooltip'}`)")
+    btn_txt = " · ".join(f"[{b['label']}]({b['url']})" for b in buttons) if buttons else "None"
 
-    buttons = presence.get("buttons") or []
+    lines = [
+        mid(
+            stat("Status", STATUS_LABELS.get(online_status, online_status)),
+            stat("Access", _fmt_access_remaining(grant, is_owner)),
+            stat("Refresh", _fmt_token_expiry(account)),
+        ),
+        mid(
+            stat("Type", act_type),
+            stat("Timer", elapsed),
+            stat("Party", party_txt),
+        ),
+        mid(
+            stat("Details", details),
+            stat("State", state),
+        ),
+    ]
     if buttons:
-        btn_lines = [f"• [{b.get('label', 'Link')}]({b.get('url', '')})" for b in buttons[:2] if b.get("label") and b.get("url")]
-        if btn_lines:
-            preview_lines.append("**Buttons:**\n" + "\n".join(btn_lines))
+        lines[2] = mid(lines[2], f"Buttons {btn_txt}")
 
-    embed.add_field(name="Activity Preview", value="\n".join(preview_lines), inline=False)
-    embed.set_footer(
-        text=(
-            f"{len(accounts)} linked account(s) • Live updates apply in ~15s "
-            "• Status mode only (no custom status bubble/platform icon via Social SDK)"
-        )
+    return build_card(
+        context=f"{handle} · Panel · {len(accounts)} linked",
+        headline=f"{dot} {label}",
+        subtext=f"{state_label} · 24/7 Cloud Presence",
+        lines=lines,
+        thumbnail=account.get("avatar_url") or None,
+        footer="Changes apply live in ~15s · use /link to add another account",
+        compact=True,
     )
-    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -236,7 +216,11 @@ class ButtonsModal(discord.ui.Modal, title="Edit Profile Buttons (up to 2)"):
             if label_in and url_in:
                 if not url_in.startswith(("https://", "http://")):
                     await interaction.response.send_message(
-                        "Button URLs must start with `https://` or `http://`.", ephemeral=True
+                        embed=build_error(
+                            "Invalid button URL",
+                            hint="URLs must start with https:// or http://.",
+                        ),
+                        ephemeral=True,
                     )
                     return
                 buttons.append({"label": label_in, "url": url_in})
@@ -338,9 +322,9 @@ class PanelView(discord.ui.View):
         for a in self.accounts[:25]:
             aid = str(a["id"])
             label = str(a.get("label") or a.get("global_name") or a.get("username") or aid[:8])[:100]
-            desc = f"@{a.get('username') or a.get('target_user_id')} • {'ON' if a.get('enabled') else 'OFF'}"[:100]
+            desc = f"@{a.get('username') or a.get('target_user_id')} · {'Active' if a.get('enabled') else 'Stopped'}"[:100]
             options.append(discord.SelectOption(label=label, value=aid, description=desc, default=(aid == self.selected_id)))
-        acct_select = discord.ui.Select(placeholder="Select linked account...", options=options, row=0)
+        acct_select = discord.ui.Select(placeholder="Account...", options=options, row=0)
         acct_select.callback = self._on_select_account
         self.add_item(acct_select)
 
@@ -350,7 +334,7 @@ class PanelView(discord.ui.View):
             discord.SelectOption(label=v, value=k or "default", default=(k == cur_status))
             for k, v in STATUS_LABELS.items()
         ]
-        status_select = discord.ui.Select(placeholder="Status mode (online/idle/dnd/invisible)...", options=status_opts, row=1)
+        status_select = discord.ui.Select(placeholder="Status mode...", options=status_opts, row=1)
         status_select.callback = self._on_select_status
         self.add_item(status_select)
 
@@ -359,21 +343,21 @@ class PanelView(discord.ui.View):
             discord.SelectOption(label=p["label"], value=key, description=p["description"])
             for key, p in PRESETS.items()
         ]
-        preset_select = discord.ui.Select(placeholder="Apply a preset...", options=preset_opts, row=2)
+        preset_select = discord.ui.Select(placeholder="Preset...", options=preset_opts, row=2)
         preset_select.callback = self._on_select_preset
         self.add_item(preset_select)
 
-        # Row 3: Primary action buttons
+        # Row 3: Primary action buttons (minimal neutral hierarchy)
         enabled = bool(acct.get("enabled", False))
         toggle_btn = discord.ui.Button(
-            label="Turn Activity OFF" if enabled else "Turn Activity ON",
-            style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
+            label="Turn off" if enabled else "Turn on",
+            style=discord.ButtonStyle.danger if enabled else discord.ButtonStyle.primary,
             row=3,
         )
         toggle_btn.callback = self._on_toggle
         self.add_item(toggle_btn)
 
-        text_btn = discord.ui.Button(label="Edit Text", style=discord.ButtonStyle.primary, row=3)
+        text_btn = discord.ui.Button(label="Text", style=discord.ButtonStyle.secondary, row=3)
         text_btn.callback = self._on_edit_text
         self.add_item(text_btn)
 
@@ -385,7 +369,7 @@ class PanelView(discord.ui.View):
         btns_btn.callback = self._on_edit_buttons
         self.add_item(btns_btn)
 
-        extras_btn = discord.ui.Button(label="Timer & Party", style=discord.ButtonStyle.secondary, row=3)
+        extras_btn = discord.ui.Button(label="Timer & party", style=discord.ButtonStyle.secondary, row=3)
         extras_btn.callback = self._on_edit_extras
         self.add_item(extras_btn)
 
@@ -394,13 +378,16 @@ class PanelView(discord.ui.View):
         refresh_btn.callback = self._on_refresh
         self.add_item(refresh_btn)
 
-        unlink_btn = discord.ui.Button(label="Unlink Account", style=discord.ButtonStyle.danger, row=4)
+        unlink_btn = discord.ui.Button(label="Unlink", style=discord.ButtonStyle.danger, row=4)
         unlink_btn.callback = self._on_unlink
         self.add_item(unlink_btn)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("This `/panel` belongs to another user.", ephemeral=True)
+            await interaction.response.send_message(
+                embed=build_error("Not your panel", hint="Run /panel to open your own."),
+                ephemeral=True,
+            )
             return False
         return True
 
@@ -420,7 +407,9 @@ class PanelView(discord.ui.View):
     async def patch_presence(self, interaction: discord.Interaction, patch: dict[str, Any]) -> None:
         acct = self.current_account
         if not acct:
-            await interaction.response.send_message("No account selected.", ephemeral=True)
+            await interaction.response.send_message(
+                embed=build_error("No account selected"), ephemeral=True
+            )
             return
         presence = dict(acct.get("presence") or {})
         for k, v in patch.items():
