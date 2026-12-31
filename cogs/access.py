@@ -45,7 +45,7 @@ class AccessCog(commands.Cog):
 
     async def _require_owner(self, interaction: discord.Interaction) -> bool:
         if not self._is_owner(interaction.user.id):
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=build_error("Owner only", hint="You don't have permission to run this command."),
                 ephemeral=True,
             )
@@ -65,12 +65,13 @@ class AccessCog(commands.Cog):
         time: str,
         max_accounts: app_commands.Range[int, 1, 25] | None = None,
     ) -> None:
+        await interaction.response.defer(ephemeral=True)
         if not await self._require_owner(interaction):
             return
         try:
             expires_at = parse_duration(time)
         except ValueError as exc:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=build_error("Invalid duration", hint=str(exc)),
                 ephemeral=True,
             )
@@ -94,17 +95,18 @@ class AccessCog(commands.Cog):
             footer="Use /revoke @user to remove access early",
             compact=True,
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await interaction.followup.send(embed=embed, ephemeral=True)
 
     @app_commands.command(name="revoke", description="Revoke a user's access and stop their workers (owner only).")
     async def revoke(self, interaction: discord.Interaction, user: discord.User) -> None:
+        await interaction.response.defer(ephemeral=True)
         if not await self._require_owner(interaction):
             return
         accounts = await self.bot.db.list_user_accounts(user.id)
         for acct in accounts:
             await self.bot.workers.stop_worker(str(acct["id"]), remove_files=True)
         await self.bot.db.delete_access_grant(user.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=build_success(
                 f"Access revoked · {user.name}",
                 detail=f"Stopped {len(accounts)} active worker(s).",
@@ -114,6 +116,7 @@ class AccessCog(commands.Cog):
 
     @app_commands.command(name="users", description="List users with granted access (owner only).")
     async def users(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
         if not await self._require_owner(interaction):
             return
         grants = await self.bot.db.list_access_grants()
@@ -124,7 +127,7 @@ class AccessCog(commands.Cog):
             counts[oid] = counts.get(oid, 0) + 1
 
         if not grants:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=build_card(
                     context="Owner · Users",
                     headline="No access grants",
@@ -142,7 +145,7 @@ class AccessCog(commands.Cog):
             exp_txt = f"<t:{int(datetime.fromisoformat(str(exp).replace('Z', '+00:00')).timestamp())}:R>" if exp else "Lifetime"
             lines.append(mid(f"<@{uid}>", stat("Accounts", f"{counts.get(uid, 0)}/{g['max_accounts']}"), exp_txt))
 
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=build_card(
                 context="Owner · Users",
                 headline=f"{len(grants)} granted",
@@ -155,11 +158,12 @@ class AccessCog(commands.Cog):
 
     @app_commands.command(name="workers", description="View live rpc-cloud worker processes (owner only).")
     async def workers(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
         if not await self._require_owner(interaction):
             return
         summary = self.bot.workers.worker_summary()
         if not summary:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=build_card(
                     context="Owner · Workers",
                     headline="No active workers",
@@ -181,7 +185,7 @@ class AccessCog(commands.Cog):
                     stat("Up", f"{w['uptime_sec']}s"),
                 )
             )
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=build_card(
                 context="Owner · Workers",
                 headline=f"{len(summary)} running",

@@ -1,4 +1,4 @@
-"""User commands: /link, /accounts, /panel (blush-style UI)."""
+"""User commands: /link, /accounts, /panel (defer-first so Discord never times out)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class AccountsCog(commands.Cog):
     async def _ensure_access(self, interaction: discord.Interaction) -> tuple[bool, dict | None]:
         allowed, grant = await self.bot.db.has_active_access(interaction.user.id, self.bot.settings.owner_ids)
         if not allowed:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=build_error(
                     "No active access",
                     hint="Ask the bot owner to run /access for you.",
@@ -33,6 +33,7 @@ class AccountsCog(commands.Cog):
     @app_commands.command(name="link", description="Link a Discord account using OAuth2 (no password or user token).")
     @app_commands.describe(label="Optional nickname for this account inside /panel (e.g. Main, Alt)")
     async def link(self, interaction: discord.Interaction, label: str | None = None) -> None:
+        await interaction.response.defer(ephemeral=True)
         allowed, grant = await self._ensure_access(interaction)
         if not allowed:
             return
@@ -49,7 +50,7 @@ class AccountsCog(commands.Cog):
         accounts = await self.bot.db.list_user_accounts(interaction.user.id)
         max_accounts = int(grant["max_accounts"]) if grant else self.bot.settings.default_max_accounts
         if len(accounts) >= max_accounts:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=build_error(
                     "Account limit reached",
                     hint=f"You have {len(accounts)}/{max_accounts} linked accounts.",
@@ -97,16 +98,17 @@ class AccountsCog(commands.Cog):
             footer="One-time link · run /panel after authorizing",
             compact=True,
         )
-        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
 
     @app_commands.command(name="accounts", description="List your linked Discord accounts and their status.")
     async def accounts(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
         allowed, grant = await self._ensure_access(interaction)
         if not allowed:
             return
         accts = await self.bot.db.list_user_accounts(interaction.user.id)
         if not accts:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=build_card(
                     context=f"{interaction.user.name} · Accounts",
                     headline="No accounts linked",
@@ -129,7 +131,7 @@ class AccountsCog(commands.Cog):
             lines.append(mid(f"{dot} **{label}**", handle, stat("Status", status)))
 
         limit = grant["max_accounts"] if grant else "∞"
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=build_card(
                 context=f"{interaction.user.name} · Accounts",
                 headline=f"{len(accts)}/{limit} linked",
@@ -142,6 +144,7 @@ class AccountsCog(commands.Cog):
 
     @app_commands.command(name="panel", description="Open the interactive multi-account Rich Presence panel.")
     async def panel(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
         allowed, grant = await self._ensure_access(interaction)
         if not allowed:
             return
@@ -154,7 +157,7 @@ class AccountsCog(commands.Cog):
             grant=grant,
             is_owner=interaction.user.id in self.bot.settings.owner_ids,
         )
-        await interaction.response.send_message(embed=view.build_embed(), view=view, ephemeral=True)
+        await interaction.followup.send(embed=view.build_embed(), view=view, ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:
