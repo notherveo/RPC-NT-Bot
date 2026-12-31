@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>bloom — 24/7 Discord Rich Presence</title>
+  <meta name="description" content="Keep your Discord Rich Presence live 24/7. No user token, no password, no PC needed. Join /blush for free hosting." />
+  <style>
+    :root {
+      --bg: #08090d;
+      --card: rgba(18, 20, 28, 0.78);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f8;
+      --muted: #98a0b5;
+      --subtle: #666e85;
+      --accent: #5865f2;
+      --green: #3ba55d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(760px 420px at 50% -12%, rgba(88, 101, 242, 0.22), transparent 65%),
+        radial-gradient(520px 360px at 88% 92%, rgba(139, 92, 246, 0.12), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 56px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 720px;
+      animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 64px;
+    }
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(59, 165, 93, 0.75);
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .nav a {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .nav a:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.2); }
+
+    .hero { text-align: center; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #c8cffd;
+      background: rgba(88, 101, 242, 0.14);
+      border: 1px solid rgba(88, 101, 242, 0.28);
+      margin-bottom: 22px;
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 54px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.06;
+      margin-bottom: 18px;
+    }
+    .lead {
+      max-width: 520px;
+      margin: 0 auto 30px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 12px 32px rgba(88, 101, 242, 0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .cta:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .sub-cta {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    /* Mini Discord preview card */
+    .preview {
+      max-width: 390px;
+      margin: 48px auto 0;
+      background: #111218;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      text-align: left;
+    }
+    .preview-head {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .preview-body {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .art {
+      width: 62px;
+      height: 62px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #5865f2, #8b5cf6);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .meta .title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .meta .line { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .meta .timer { font-size: 12px; color: #57f287; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .pbtns {
+      margin-top: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .pbtn {
+      display: block;
+      text-align: center;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: background 0.15s;
+    }
+    .pbtn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Features */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 44px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    .card p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+    .steps {
+      margin-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 24px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .steps b { color: var(--text); }
+
+    footer {
+      margin-top: 56px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <div class="brand"><span class="dot"></span> bloom</div>
+      <a href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush</a>
+    </nav>
+
+    <section class="hero">
+      <div class="pill">Free 24/7 Cloud Hosting · Zero User Token</div>
+      <h1>Stay online.<br/>No token needed.</h1>
+      <p class="lead">
+        Keep your custom Discord Rich Presence running 24/7 straight from the cloud — no PC left on, no password, no raw user token.
+      </p>
+      <a class="cta" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">
+        Join /blush for Free Hosting →
+      </a>
+      <div class="sub-cta">Authorized via official Discord OAuth2 · Manage everything with /panel</div>
+    </section>
+
+    <section class="preview" aria-label="Discord profile preview">
+      <div class="preview-head">Listening to /blush</div>
+      <div class="preview-body">
+        <div class="art">b</div>
+        <div class="meta">
+          <div class="title">Your cozy corner to unwind.</div>
+          <div class="line">bloom.theveo.wtf</div>
+          <div class="timer" id="timer">♪ 0:01 elapsed</div>
+        </div>
+      </div>
+      <div class="pbtns">
+        <a class="pbtn" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush</a>
+        <a class="pbtn" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Get Free Hosting</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>No user token</h3>
+        <p>Uses official Discord OAuth2 PKCE scoped only to Rich Presence. Never asks for your token or password.</p>
+      </div>
+      <div class="card">
+        <h3>24/7 cloud workers</h3>
+        <p>Your presence stays live even when your PC, laptop, or Discord desktop app is completely closed.</p>
+      </div>
+      <div class="card">
+        <h3>Live /panel control</h3>
+        <p>Edit text, images, clickable links, buttons, status mode, and multiple accounts directly inside Discord.</p>
+      </div>
+    </section>
+
+    <div class="steps">
+      <span><b>1.</b> Join /blush</span>
+      <span><b>2.</b> Link via /link</span>
+      <span><b>3.</b> Customize in /panel</span>
+    </div>
+
+    <footer>bloom.theveo.wtf · Powered by Discord Social SDK</footer>
+  </div>
+
+  <script>
+    let sec = 1;
+    const el = document.getElementById("timer");
+    setInterval(() => {
+      sec += 1;
+      const m = Math.floor(sec / 60);
+      const s = String(sec % 60).padStart(2, "0");
+      el.textContent = `♪ ${m}:${s} elapsed`;
+    }, 1000);
+  </script>
+</body>
+</html>
