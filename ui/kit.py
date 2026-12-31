@@ -1,11 +1,11 @@
-"""Swiss-editorial minimal UI kit (blush Components V2 + embed helpers).
+"""Swiss-editorial minimal UI kit — 100% Components V2 (blush-style).
 
 Single invisible accent color (0x2B2D31) matching /blush/docs/UI.md.
 Card anatomy:
   -# context · Command
   # Hero  (or ### Compact headline)
   -# subtext
-  ────────────────────────────   (real Separator in Components V2)
+  [real Discord Separator]
   Label **Value** · Label **Value**
   -# Muted footer hint (no divider above)
 """
@@ -19,7 +19,6 @@ import discord
 from ui.emojis import emoji
 
 INVISIBLE_COLOR = 0x2B2D31
-DIVIDER = "────────────────────────────"
 
 
 def stat(label: str, value: object) -> str:
@@ -32,9 +31,6 @@ def mid(*parts: object) -> str:
     return " · ".join(str(p) for p in parts if p not in (None, ""))
 
 
-# ---------------------------------------------------------------------------
-# Components V2 builders (exact /blush look — discord.py >= 2.6.0)
-# ---------------------------------------------------------------------------
 def v2_card(
     *,
     context: str,
@@ -44,7 +40,7 @@ def v2_card(
     footer: str | None = None,
     thumbnail: str | None = None,
     compact: bool = True,
-    timeout: float = 600.0,
+    timeout: float | None = 600.0,
 ) -> tuple[discord.ui.LayoutView, discord.ui.Container]:
     """Build a Components V2 LayoutView card with single invisible-accent Container."""
     view = discord.ui.LayoutView(timeout=timeout)
@@ -105,62 +101,3 @@ def v2_error(
         container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
     view.add_item(container)
     return view
-
-
-# ---------------------------------------------------------------------------
-# Classic Embed helpers (used by DMs & welcome/ticket cogs with persistent Views)
-# ---------------------------------------------------------------------------
-def build_card(
-    *,
-    context: str,
-    headline: str,
-    subtext: str | None = None,
-    lines: Sequence[str] = (),
-    footer: str | None = None,
-    thumbnail: str | None = None,
-    compact: bool = False,
-) -> discord.Embed:
-    prefix = "###" if compact else "#"
-    header = [f"-# {context}", f"{prefix} {headline}"]
-    if subtext:
-        header.append(f"-# {subtext}")
-
-    blocks = ["\n".join(header)]
-    body_lines = [line for line in lines if line]
-    if body_lines:
-        blocks.append(DIVIDER + "\n" + "\n".join(body_lines))
-    if footer:
-        blocks.append(f"-# {footer}")
-
-    embed = discord.Embed(description="\n".join(blocks), color=INVISIBLE_COLOR)
-    if thumbnail:
-        embed.set_thumbnail(url=thumbnail)
-    return embed
-
-
-def build_success(
-    headline: str,
-    *,
-    detail: str | None = None,
-    footer: str | None = None,
-) -> discord.Embed:
-    parts = [f"### {headline}"]
-    if detail:
-        parts.append(f"-# {detail}")
-    if footer:
-        parts.append(f"\n-# {footer}")
-    return discord.Embed(description="\n".join(parts), color=INVISIBLE_COLOR)
-
-
-def build_error(
-    headline: str,
-    *,
-    hint: str | None = None,
-    footer: str | None = None,
-) -> discord.Embed:
-    parts = [f"### {headline}"]
-    if hint:
-        parts.append(f"-# {hint}")
-    if footer:
-        parts.append(f"\n-# {footer}")
-    return discord.Embed(description="\n".join(parts), color=INVISIBLE_COLOR)

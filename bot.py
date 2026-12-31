@@ -14,7 +14,7 @@ from discord.ext import commands, tasks
 
 from config import Settings, load_settings
 from db import SupabaseDB
-from ui.kit import build_card
+from ui.kit import v2_card
 from worker_manager import WorkerManager
 
 logging.basicConfig(
@@ -98,10 +98,10 @@ class RPCBot(commands.Bot):
         self._role_cache[key] = (now, ok)
         return ok
 
-    async def _send_dm(self, user_id: int, embed: discord.Embed) -> None:
+    async def _send_dm_view(self, user_id: int, view: discord.ui.LayoutView) -> None:
         try:
             user = self.get_user(user_id) or await self.fetch_user(user_id)
-            await user.send(embed=embed)
+            await user.send(view=view)
         except Exception as exc:
             log.debug("Could not DM user %s: %s", user_id, exc)
 
@@ -117,73 +117,61 @@ class RPCBot(commands.Bot):
                 return
             events[dedup] = int(time.time())
             self._save_notif_state()
-            await self._send_dm(
-                uid,
-                build_card(
-                    context="bloom · Reminder",
-                    headline="Access expiring soon",
-                    subtext="Less than 24 hours left on your /panel access.",
-                    footer="Renew in /blush to keep your Rich Presence running 24/7",
-                    compact=True,
-                ),
+            view, _ = v2_card(
+                context="bloom · Reminder",
+                headline="Access expiring soon",
+                subtext="Less than 24 hours left on your /panel access.",
+                footer="Renew in /blush to keep your Rich Presence running 24/7",
+                compact=True,
             )
+            await self._send_dm_view(uid, view)
         elif event == "expired":
             dedup = f"{owner_id}:expired:{expires_key}"
             if events.get(dedup):
                 return
             events[dedup] = int(time.time())
             self._save_notif_state()
-            await self._send_dm(
-                uid,
-                build_card(
-                    context="bloom · Access",
-                    headline="Access expired",
-                    subtext="Your Rich Presence worker(s) have been stopped.",
-                    footer="Your settings are saved — renew in /blush to resume anytime",
-                    compact=True,
-                ),
+            view, _ = v2_card(
+                context="bloom · Access",
+                headline="Access expired",
+                subtext="Your Rich Presence worker(s) have been stopped.",
+                footer="Your settings are saved — renew in /blush to resume anytime",
+                compact=True,
             )
+            await self._send_dm_view(uid, view)
         elif event == "role_suspended":
             if suspended.get(owner_id):
                 return
             suspended[owner_id] = int(time.time())
             self._save_notif_state()
             log.info("Suspended user %s (missing required roles %s)", owner_id, self.settings.required_role_ids)
-            await self._send_dm(
-                uid,
-                build_card(
-                    context="bloom · Suspended",
-                    headline="Access suspended",
-                    subtext="The required role was removed from your account.",
-                    lines=["Your worker(s) have been paused and your config is saved."],
-                    footer="Re-claim the role in /blush to resume automatically",
-                    compact=True,
-                ),
+            view, _ = v2_card(
+                context="bloom · Suspended",
+                headline="Access suspended",
+                subtext="The required role was removed from your account.",
+                lines=["Your worker(s) have been paused and your config is saved."],
+                footer="Re-claim the role in /blush to resume automatically",
+                compact=True,
             )
+            await self._send_dm_view(uid, view)
         elif event == "role_resumed":
             if not suspended.pop(owner_id, None):
                 return
             self._save_notif_state()
             log.info("Resumed user %s (required role restored)", owner_id)
-            await self._send_dm(
-                uid,
-                build_card(
-                    context="bloom · Resumed",
-                    headline="Access resumed",
-                    subtext="Your required role is back — worker(s) are starting again.",
-                    compact=True,
-                ),
+            view, _ = v2_card(
+                context="bloom · Resumed",
+                headline="Access resumed",
+                subtext="Your required role is back — worker(s) are starting again.",
+                compact=True,
             )
+            await self._send_dm_view(uid, view)
 
     async def setup_hook(self) -> None:
         await self.db.start()
         await self.load_extension("cogs.access")
         await self.load_extension("cogs.accounts")
         await self.load_extension("cogs.welcome")
-
-        from cogs.welcome import AskAccessView, CloseTicketView
-        self.add_view(AskAccessView(self))
-        self.add_view(CloseTicketView(self))
 
         if self.settings.dev_guild_id:
             guild = discord.Object(id=self.settings.dev_guild_id)
