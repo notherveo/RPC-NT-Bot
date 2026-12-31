@@ -28,10 +28,124 @@ class ManagedWorker:
     last_token_hash: str
 
 
+_ALLOWED_ACTIVITY_TYPES = {"playing", "listening", "watching", "competing"}
+_ALLOWED_DISPLAY_TYPES = {"name", "state", "details"}
+_ALLOWED_PRESENCE_KEYS = {
+    "activity_type",
+    "status_display_type",
+    "name",
+    "details",
+    "details_url",
+    "state",
+    "state_url",
+    "large_image",
+    "large_text",
+    "large_url",
+    "small_image",
+    "small_text",
+    "small_url",
+    "buttons",
+    "party_size",
+    "elapsed",
+}
+
+
+def _clean_str(value: Any, max_len: int) -> str | None:
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if len(s) < 2:
+        return None
+    return s[:max_len]
+
+
+def _clean_url(value: Any, max_len: int) -> str | None:
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s.startswith(("https://", "http://")):
+        return None
+    return s[:max_len]
+
+
 def _build_presence_payload(account: dict[str, Any]) -> dict[str, Any]:
+    """Build a strictly valid presence.json accepted by rpc-cloud."""
     raw = account.get("presence") or {}
-    payload = dict(raw) if isinstance(raw, dict) else {}
-    payload["client_id"] = str(account["client_id"])
+    if not isinstance(raw, dict):
+        raw = {}
+
+    payload: dict[str, Any] = {"client_id": str(account["client_id"])}
+
+    act = str(raw.get("activity_type") or "playing").strip().lower()
+    payload["activity_type"] = act if act in _ALLOWED_ACTIVITY_TYPES else "playing"
+
+    disp = str(raw.get("status_display_type") or "details").strip().lower()
+    if disp in _ALLOWED_DISPLAY_TYPES:
+        payload["status_display_type"] = disp
+
+    name = _clean_str(raw.get("name"), 256)
+    if name:
+        payload["name"] = name
+
+    details = _clean_str(raw.get("details"), 128)
+    if details:
+        payload["details"] = details
+        details_url = _clean_url(raw.get("details_url"), 256)
+        if details_url:
+            payload["details_url"] = details_url
+
+    state = _clean_str(raw.get("state"), 128)
+    if state:
+        payload["state"] = state
+        state_url = _clean_url(raw.get("state_url"), 256)
+        if state_url:
+            payload["state_url"] = state_url
+
+    large_image = raw.get("large_image")
+    if isinstance(large_image, str) and large_image.strip():
+        payload["large_image"] = large_image.strip()[:512]
+        large_text = _clean_str(raw.get("large_text"), 128)
+        if large_text:
+            payload["large_text"] = large_text
+        large_url = _clean_url(raw.get("large_url"), 256)
+        if large_url:
+            payload["large_url"] = large_url
+
+    small_image = raw.get("small_image")
+    if isinstance(small_image, str) and small_image.strip():
+        payload["small_image"] = small_image.strip()[:512]
+        small_text = _clean_str(raw.get("small_text"), 128)
+        if small_text:
+            payload["small_text"] = small_text
+        small_url = _clean_url(raw.get("small_url"), 256)
+        if small_url:
+            payload["small_url"] = small_url
+
+    raw_btns = raw.get("buttons")
+    if isinstance(raw_btns, list):
+        btns: list[dict[str, str]] = []
+        for item in raw_btns[:2]:
+            if not isinstance(item, dict):
+                continue
+            label = _clean_str(item.get("label"), 31)
+            url = _clean_url(item.get("url"), 512)
+            if label and url:
+                btns.append({"label": label, "url": url})
+        payload["buttons"] = btns
+
+    # party_size must be [current, max] and only for "playing"
+    if payload["activity_type"] == "playing":
+        ps = raw.get("party_size")
+        pm = raw.get("party_max")
+        if isinstance(ps, list) and len(ps) == 2 and all(isinstance(x, int) for x in ps):
+            if 1 <= ps[0] <= ps[1]:
+                payload["party_size"] = ps
+        elif isinstance(ps, int) and isinstance(pm, int) and 1 <= ps <= pm:
+            payload["party_size"] = [ps, pm]
+
+    if "elapsed" in raw and raw["elapsed"] is not None:
+        payload["elapsed"] = bool(raw["elapsed"])
+
     return payload
 
 

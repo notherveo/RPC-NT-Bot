@@ -228,9 +228,9 @@ class ImagesModal(discord.ui.Modal, title="Edit Images"):
 
 
 class ButtonsModal(discord.ui.Modal, title="Edit Buttons (up to 2)"):
-    btn1_label = discord.ui.TextInput(label="Button 1 Label", max_length=32, required=False)
+    btn1_label = discord.ui.TextInput(label="Button 1 Label (2-31 chars)", max_length=31, required=False)
     btn1_url = discord.ui.TextInput(label="Button 1 URL (https://...)", max_length=256, required=False)
-    btn2_label = discord.ui.TextInput(label="Button 2 Label", max_length=32, required=False)
+    btn2_label = discord.ui.TextInput(label="Button 2 Label (2-31 chars)", max_length=31, required=False)
     btn2_url = discord.ui.TextInput(label="Button 2 URL (https://...)", max_length=256, required=False)
 
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
@@ -286,8 +286,8 @@ class ExtrasModal(discord.ui.Modal, title="Timer & Party"):
         ps = self.party_size.value.strip()
         pm = self.party_max.value.strip()
         if ps.isdigit() and pm.isdigit() and int(ps) > 0 and int(pm) >= int(ps):
-            patch["party_size"] = int(ps)
-            patch["party_max"] = int(pm)
+            patch["party_size"] = [int(ps), int(pm)]
+            patch["party_max"] = None
         else:
             patch["party_size"] = None
             patch["party_max"] = None
