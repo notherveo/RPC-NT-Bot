@@ -61,7 +61,7 @@ def build_ticket_view(
         headline=f"{emoji('red_tick')} Request opened",
         subtext=f"{user.mention} is asking for bloom hosting access.",
         lines=[
-            mid(stat("User ID", user.id), stat("Status", "Pending")),
+            stat("Status", "Pending"),
             f"Owners: {' '.join(owner_mentions) or 'Not configured'}",
         ],
         thumbnail=user.display_avatar.url,
