@@ -1,11 +1,11 @@
-"""Blush-style Components V2 /panel — clean, minimal, instant defer().
+"""Simple, plain-English Components V2 /panel — clean, fast, instant defer().
 
-Home screen: 1 crisp Container card + max 4 obvious buttons inside the card:
-  Turn On/Off  |  Edit  |  Status  |  More
-Sub-screens:
-  - Edit    -> Text | Images | Buttons | Timer | Back
+Home screen (flat & obvious):
+  Start/Stop  |  Edit Text  |  Status  |  More
+Sub-screens (1 click away — no deep nesting):
   - Status  -> Online | Idle | DND | Invisible | Back
-  - More    -> Presets | Refresh | Unlink | Back
+  - More    -> Images | Buttons | Timer | Presets (row 1)
+               Refresh | Unlink | Play Bloom | Back (row 2)
   - Presets -> dropdown + Back
 """
 
@@ -24,7 +24,7 @@ from worker_manager import WorkerManager
 
 VALID_ACTIVITY_TYPES = {"playing", "listening", "watching", "competing"}
 STATUS_LABELS = {
-    "": "Default",
+    "": "Auto",
     "online": "Online",
     "idle": "Idle",
     "dnd": "Do Not Disturb",
@@ -51,25 +51,35 @@ def _fmt_access_remaining(grant: dict[str, Any] | None, is_owner: bool) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Modals (zero DB calls before send_modal -> instant popup)
+# Modals (plain-English labels, instant popup)
 # ---------------------------------------------------------------------------
-class TextModal(discord.ui.Modal, title="Edit Activity"):
-    name = discord.ui.TextInput(
-        label="Title / App Name (overrides bloom)",
-        max_length=128,
-        required=False,
-        placeholder="e.g. /blush",
-    )
-    details = discord.ui.TextInput(label="Line 1 (Details)", max_length=128, required=False)
-    state = discord.ui.TextInput(label="Line 2 (State)", max_length=128, required=False)
+class TextModal(discord.ui.Modal, title="Edit What Shows on Your Profile"):
     activity_type = discord.ui.TextInput(
-        label="Type (playing/listening/watching/competing)",
+        label="Style (playing / listening / watching)",
         max_length=20,
         required=False,
-        placeholder="listening",
+        placeholder="playing",
+    )
+    name = discord.ui.TextInput(
+        label="Header Name (optional)",
+        max_length=128,
+        required=False,
+        placeholder="e.g. Bloom or /blush",
+    )
+    details = discord.ui.TextInput(
+        label="Top Line (bold text)",
+        max_length=128,
+        required=False,
+        placeholder="e.g. Tending the greenhouse",
+    )
+    state = discord.ui.TextInput(
+        label="Bottom Line (smaller text)",
+        max_length=128,
+        required=False,
+        placeholder="e.g. bloom.theveo.wtf",
     )
     state_url = discord.ui.TextInput(
-        label="Line 2 URL (optional, underlines text)",
+        label="Bottom Line Link (optional)",
         max_length=256,
         required=False,
         placeholder="https://bloom.theveo.wtf",
@@ -78,10 +88,10 @@ class TextModal(discord.ui.Modal, title="Edit Activity"):
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
         super().__init__()
         self.panel_view = view
+        self.activity_type.default = str(presence.get("activity_type") or "playing")
         self.name.default = str(presence.get("name") or "")
         self.details.default = str(presence.get("details") or "")
         self.state.default = str(presence.get("state") or "")
-        self.activity_type.default = str(presence.get("activity_type") or "playing")
         self.state_url.default = str(presence.get("state_url") or "")
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
@@ -102,19 +112,19 @@ class TextModal(discord.ui.Modal, title="Edit Activity"):
 
 class ImagesModal(discord.ui.Modal, title="Edit Images"):
     large_image = discord.ui.TextInput(
-        label="Large Image (direct i.ibb.co URL or key)",
+        label="Main Image Link (direct https:// URL)",
         max_length=256,
         required=False,
-        placeholder="https://i.ibb.co/xxxxx/image.png",
+        placeholder="https://i.ibb.co/xxxxx/image.jpg",
     )
-    large_text = discord.ui.TextInput(label="Large Image Tooltip", max_length=128, required=False)
+    large_text = discord.ui.TextInput(label="Main Image Hover Text", max_length=128, required=False)
     small_image = discord.ui.TextInput(
-        label="Small Image (direct i.ibb.co URL or key)",
+        label="Small Corner Icon Link (optional)",
         max_length=256,
         required=False,
         placeholder="https://i.ibb.co/xxxxx/icon.png",
     )
-    small_text = discord.ui.TextInput(label="Small Image Tooltip", max_length=128, required=False)
+    small_text = discord.ui.TextInput(label="Corner Icon Hover Text", max_length=128, required=False)
 
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
         super().__init__()
@@ -137,11 +147,11 @@ class ImagesModal(discord.ui.Modal, title="Edit Images"):
         )
 
 
-class ButtonsModal(discord.ui.Modal, title="Edit Buttons (up to 2)"):
-    btn1_label = discord.ui.TextInput(label="Button 1 Label (2-31 chars)", max_length=31, required=False)
-    btn1_url = discord.ui.TextInput(label="Button 1 URL (https://...)", max_length=256, required=False)
-    btn2_label = discord.ui.TextInput(label="Button 2 Label (2-31 chars)", max_length=31, required=False)
-    btn2_url = discord.ui.TextInput(label="Button 2 URL (https://...)", max_length=256, required=False)
+class ButtonsModal(discord.ui.Modal, title="Edit Profile Buttons (up to 2)"):
+    btn1_label = discord.ui.TextInput(label="Button 1 Name (2-31 chars)", max_length=31, required=False)
+    btn1_url = discord.ui.TextInput(label="Button 1 Link (https://...)", max_length=256, required=False)
+    btn2_label = discord.ui.TextInput(label="Button 2 Name (2-31 chars)", max_length=31, required=False)
+    btn2_url = discord.ui.TextInput(label="Button 2 Link (https://...)", max_length=256, required=False)
 
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
         super().__init__()
@@ -163,7 +173,7 @@ class ButtonsModal(discord.ui.Modal, title="Edit Buttons (up to 2)"):
             if label_in and url_in:
                 if not url_in.startswith(("https://", "http://")):
                     await interaction.response.send_message(
-                        view=v2_error("Invalid URL", hint="Button URLs must start with https:// or http://."),
+                        view=v2_error("Invalid link", hint="Button links must start with https:// or http://."),
                         ephemeral=True,
                     )
                     return
@@ -172,20 +182,20 @@ class ButtonsModal(discord.ui.Modal, title="Edit Buttons (up to 2)"):
         await self.panel_view.patch_presence(interaction, {"buttons": buttons})
 
 
-class ExtrasModal(discord.ui.Modal, title="Timer & Party"):
+class ExtrasModal(discord.ui.Modal, title="Timer & Group Size"):
     elapsed = discord.ui.TextInput(
-        label="Elapsed Timer (true / false)",
+        label="Show Elapsed Timer (yes / no)",
         max_length=10,
         required=False,
-        placeholder="true",
+        placeholder="yes",
     )
-    party_size = discord.ui.TextInput(label="Party Size (blank to hide)", max_length=10, required=False)
-    party_max = discord.ui.TextInput(label="Party Max (blank to hide)", max_length=10, required=False)
+    party_size = discord.ui.TextInput(label="Group Current (optional)", max_length=10, required=False)
+    party_max = discord.ui.TextInput(label="Group Max (optional)", max_length=10, required=False)
 
     def __init__(self, view: PanelView, presence: dict[str, Any]) -> None:
         super().__init__()
         self.panel_view = view
-        self.elapsed.default = "true" if presence.get("elapsed", True) else "false"
+        self.elapsed.default = "yes" if presence.get("elapsed", True) else "no"
         ps = presence.get("party_size")
         if isinstance(ps, list) and len(ps) == 2:
             self.party_size.default = str(ps[0])
@@ -196,7 +206,7 @@ class ExtrasModal(discord.ui.Modal, title="Timer & Party"):
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
-        elapsed_val = self.elapsed.value.strip().lower() not in {"false", "0", "no", "off"}
+        elapsed_val = self.elapsed.value.strip().lower() not in {"no", "false", "0", "off"}
         patch: dict[str, Any] = {"elapsed": elapsed_val}
         ps = self.party_size.value.strip()
         pm = self.party_max.value.strip()
@@ -210,7 +220,7 @@ class ExtrasModal(discord.ui.Modal, title="Timer & Party"):
 
 
 # ---------------------------------------------------------------------------
-# Components V2 PanelView (exact /blush Container + Section + Separator look)
+# Components V2 PanelView — simple, readable, zero guesswork
 # ---------------------------------------------------------------------------
 class PanelView(discord.ui.LayoutView):
     def __init__(
@@ -232,7 +242,7 @@ class PanelView(discord.ui.LayoutView):
         self.grant = grant
         self.is_owner = is_owner
         self.selected_id = selected_id or (str(accounts[0]["id"]) if accounts else None)
-        self.screen = "home"
+        self.screen = "home"  # home | status | more | presets
         self.rebuild()
 
     @property
@@ -290,8 +300,8 @@ class PanelView(discord.ui.LayoutView):
             max_accts = self.grant["max_accounts"] if self.grant else "∞"
             head = (
                 f"-# bloom · Panel\n"
-                f"### {emoji('warning')} No accounts linked\n"
-                f"-# Run /link to connect your first account."
+                f"### {emoji('warning')} No account connected\n"
+                f"-# Run `/link` to connect your Discord account."
             )
             container.add_item(discord.ui.TextDisplay(head))
             container.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
@@ -303,7 +313,7 @@ class PanelView(discord.ui.LayoutView):
                     )
                 )
             )
-            container.add_item(discord.ui.TextDisplay("-# Official OAuth2 · no password or user token"))
+            container.add_item(discord.ui.TextDisplay("-# Play Bloom anytime at bloom.theveo.wtf"))
             return
 
         presence = acct.get("presence") or {}
@@ -312,67 +322,63 @@ class PanelView(discord.ui.LayoutView):
         online_status = str(acct.get("online_status") or "")
         label = str(acct.get("label") or acct.get("global_name") or acct.get("username") or "Account")
         handle = f"@{acct.get('username')}" if acct.get("username") else str(acct.get("target_user_id", ""))
-        state_label = "Running" if (enabled and running) else ("Starting" if enabled else "Stopped")
+        on_off = "On" if (enabled and running) else ("Starting..." if enabled else "Off")
         dot = emoji("dot_on") if (enabled and running) else emoji("dot_off")
         idx = next((i + 1 for i, a in enumerate(self.accounts) if str(a["id"]) == str(acct["id"])), 1)
         thumb = acct.get("avatar_url") or None
 
         act_type = str(presence.get("activity_type") or "playing").title()
-        details = str(presence.get("details") or "—")
-        state = str(presence.get("state") or "—")
+        app_name = str(presence.get("name") or "Bloom")
+        details = str(presence.get("details") or "Not set")
+        state = str(presence.get("state") or "Not set")
         btns = [b for b in (presence.get("buttons") or [])[:2] if b.get("label") and b.get("url")]
-        has_img = "Set" if presence.get("large_image") else "None"
+        img_txt = "Set" if presence.get("large_image") else "None"
+        timer_txt = "On" if presence.get("elapsed", True) else "Off"
 
         if self.screen == "status":
-            head = f"-# {handle} · Status\n### {dot} {label}\n-# Currently {STATUS_LABELS.get(online_status, 'Default')}"
-            body = "Pick the status dot shown on your profile."
-            footer = "Applies in ~5 seconds"
-        elif self.screen == "edit":
-            head = f"-# {handle} · Edit Activity\n### {dot} {label}\n-# Choose what you want to update."
-            body = (
-                f"**{act_type}** · {details}\n"
-                f"{state}\n"
-                f"{mid(stat('Image', has_img), stat('Buttons', len(btns)), stat('Timer', 'On' if presence.get('elapsed', True) else 'Off'))}"
-            )
-            footer = "Changes go live in ~15 seconds"
+            head = f"-# {handle} · Status Dot\n### {dot} {label}\n-# Currently: **{STATUS_LABELS.get(online_status, 'Auto')}**"
+            body = "Pick the colored dot shown on your Discord profile."
+            footer = "Updates in a few seconds"
         elif self.screen == "more":
-            head = f"-# {handle} · More\n### {dot} {label}\n-# {state_label} · Access {_fmt_access_remaining(self.grant, self.is_owner)}"
-            body = "**Presets** · quick templates   **Refresh** · sync status   **Unlink** · remove account"
-            footer = "Play the greenhouse game anytime at bloom.theveo.wtf"
+            head = f"-# {handle} · Customize\n### {dot} {label}\n-# {on_off} · Access {_fmt_access_remaining(self.grant, self.is_owner)}"
+            body = (
+                f"{mid(stat('Image', img_txt), stat('Buttons', len(btns)), stat('Timer', timer_txt))}\n"
+                f"Pick anything below to change it."
+            )
+            footer = "Use /link anytime to add another account"
         elif self.screen == "presets":
-            head = f"-# {handle} · Presets\n### {emoji('gift')} {label}\n-# Choose a template to apply immediately."
-            body = "\n".join(f"**{p['label']}** · {p['description']}" for p in PRESETS.values())
-            footer = "Changes go live in ~15 seconds"
+            head = f"-# {handle} · Templates\n### {emoji('gift')} Quick Templates\n-# Pick one to apply right away."
+            body = "\n".join(f"**{p['label']}** — {p['description']}" for p in PRESETS.values())
+            footer = "Updates in a few seconds"
         else:
             head = (
-                f"-# {handle} · {idx}/{len(self.accounts)}\n"
+                f"-# {handle} · Account {idx}/{len(self.accounts)}\n"
                 f"### {dot} {label}\n"
-                f"-# {state_label} · {STATUS_LABELS.get(online_status, 'Default')} · Access {_fmt_access_remaining(self.grant, self.is_owner)}"
+                f"-# {mid(stat('Power', on_off), stat('Dot', STATUS_LABELS.get(online_status, 'Auto')), stat('Access', _fmt_access_remaining(self.grant, self.is_owner)))}"
             )
-            body = f"**{act_type}** · {details}\n{state}"
-            footer = "Tap Edit to change text, images, or buttons"
+            body = (
+                f"**{act_type} {app_name}**\n"
+                f"{details}\n"
+                f"-# {state}\n"
+                f"{mid(stat('Image', img_txt), stat('Buttons', len(btns)), stat('Timer', timer_txt))}"
+            )
+            footer = "Tap Edit Text to change lines · More for images, buttons & templates"
 
-        # 1 · Header beside avatar (Section)
         if thumb:
             container.add_item(discord.ui.Section(head, accessory=discord.ui.Thumbnail(thumb)))
         else:
             container.add_item(discord.ui.TextDisplay(head))
 
-        # 2 · Single clean divider
         container.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
-
-        # 3 · Body lines
         container.add_item(discord.ui.TextDisplay(body))
 
-        # 4 · Controls (inside the same container — pure /blush feel)
         if self.screen == "status":
             row = discord.ui.ActionRow()
-            cur_status = online_status
             for value, s_label in STATUS_BUTTONS:
                 row.add_item(
                     self._btn(
                         s_label,
-                        discord.ButtonStyle.primary if cur_status == value else discord.ButtonStyle.secondary,
+                        discord.ButtonStyle.primary if online_status == value else discord.ButtonStyle.secondary,
                         self._make_status_cb(value),
                         emoji_name=value,
                     )
@@ -381,34 +387,28 @@ class PanelView(discord.ui.LayoutView):
             back_row = discord.ui.ActionRow()
             back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
             container.add_item(back_row)
-        elif self.screen == "edit":
-            row = discord.ui.ActionRow()
-            row.add_item(self._btn("Text", discord.ButtonStyle.primary, self._on_edit_text))
-            row.add_item(self._btn("Images", discord.ButtonStyle.secondary, self._on_edit_images))
-            row.add_item(self._btn("Buttons", discord.ButtonStyle.secondary, self._on_edit_buttons))
-            row.add_item(self._btn("Timer", discord.ButtonStyle.secondary, self._on_edit_extras))
-            container.add_item(row)
-            back_row = discord.ui.ActionRow()
-            back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
-            container.add_item(back_row)
         elif self.screen == "more":
-            row = discord.ui.ActionRow()
-            row.add_item(self._btn("Presets", discord.ButtonStyle.primary, self._go("presets"), emoji_name="gift"))
-            row.add_item(self._btn("Refresh", discord.ButtonStyle.secondary, self._on_refresh))
-            row.add_item(self._btn("Unlink", discord.ButtonStyle.danger, self._on_unlink))
-            container.add_item(row)
-            back_row = discord.ui.ActionRow()
-            back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
-            back_row.add_item(
+            row1 = discord.ui.ActionRow()
+            row1.add_item(self._btn("Images", discord.ButtonStyle.secondary, self._on_edit_images))
+            row1.add_item(self._btn("Buttons", discord.ButtonStyle.secondary, self._on_edit_buttons))
+            row1.add_item(self._btn("Timer", discord.ButtonStyle.secondary, self._on_edit_extras))
+            row1.add_item(self._btn("Templates", discord.ButtonStyle.primary, self._go("presets"), emoji_name="gift"))
+            container.add_item(row1)
+
+            row2 = discord.ui.ActionRow()
+            row2.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
+            row2.add_item(self._btn("Refresh", discord.ButtonStyle.secondary, self._on_refresh))
+            row2.add_item(self._btn("Remove", discord.ButtonStyle.danger, self._on_unlink))
+            row2.add_item(
                 discord.ui.Button(label="Play Bloom", style=discord.ButtonStyle.link, url="https://bloom.theveo.wtf/")
             )
-            container.add_item(back_row)
+            container.add_item(row2)
         elif self.screen == "presets":
             preset_opts = [
                 discord.SelectOption(label=p["label"], value=key, description=p["description"])
                 for key, p in PRESETS.items()
             ]
-            select = discord.ui.Select(placeholder="Choose a preset...", options=preset_opts)
+            select = discord.ui.Select(placeholder="Pick a template...", options=preset_opts)
             select.callback = self._on_select_preset
             srow = discord.ui.ActionRow()
             srow.add_item(select)
@@ -433,17 +433,16 @@ class PanelView(discord.ui.LayoutView):
             row = discord.ui.ActionRow()
             row.add_item(
                 self._btn(
-                    "Turn Off" if enabled else "Turn On",
+                    "Stop" if enabled else "Start",
                     discord.ButtonStyle.danger if enabled else discord.ButtonStyle.success,
                     self._on_toggle,
                 )
             )
-            row.add_item(self._btn("Edit", discord.ButtonStyle.primary, self._go("edit")))
+            row.add_item(self._btn("Edit Text", discord.ButtonStyle.primary, self._on_edit_text))
             row.add_item(self._btn("Status", discord.ButtonStyle.secondary, self._go("status")))
             row.add_item(self._btn("More", discord.ButtonStyle.secondary, self._go("more")))
             container.add_item(row)
 
-        # 5 · Muted footer (no divider above)
         container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
