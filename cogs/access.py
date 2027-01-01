@@ -89,7 +89,7 @@ class AccessCog(commands.Cog):
         view, _ = v2_card(
             context=f"{user.name} · Access",
             headline=f"{emoji('red_tick')} Access granted",
-            subtext=f"{user.mention} can now run /link and /panel.",
+            subtext=f"{user.mention} can now run `/panel` to connect and customize.",
             lines=[mid(stat("Expires", exp_text), stat("Max accounts", limit))],
             thumbnail=user.display_avatar.url,
             footer="Use /revoke @user to remove access early",

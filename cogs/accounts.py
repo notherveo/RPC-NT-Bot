@@ -207,6 +207,38 @@ class AccountsCog(commands.Cog):
         if not allowed:
             return
         accts = await self.bot.db.list_user_accounts(interaction.user.id)
+
+        # One-command onboarding: if no account is linked yet, build a 1-click Connect URL right inside /panel
+        connect_url: str | None = None
+        if not accts:
+            if grant is None and interaction.user.id in self.bot.settings.owner_ids:
+                grant = await self.bot.db.upsert_access_grant(
+                    discord_user_id=interaction.user.id,
+                    granted_by=interaction.user.id,
+                    expires_at=None,
+                    max_accounts=25,
+                    note="Auto-created owner grant",
+                )
+            verifier, challenge = make_pkce()
+            state = make_state()
+            expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+            await self.bot.db.create_oauth_state(
+                state=state,
+                owner_user_id=interaction.user.id,
+                code_verifier=verifier,
+                account_label="",
+                redirect_uri=self.bot.settings.oauth_redirect_uri,
+                client_id=self.bot.settings.client_id,
+                expires_at=expires_at,
+            )
+            connect_url = build_authorize_url(
+                client_id=self.bot.settings.client_id,
+                redirect_uri=self.bot.settings.oauth_redirect_uri,
+                scopes=self.bot.settings.oauth_scopes,
+                state=state,
+                code_challenge=challenge,
+            )
+
         view = PanelView(
             owner_id=interaction.user.id,
             db=self.bot.db,
@@ -214,6 +246,7 @@ class AccountsCog(commands.Cog):
             accounts=accts,
             grant=grant,
             is_owner=interaction.user.id in self.bot.settings.owner_ids,
+            connect_url=connect_url,
         )
         await interaction.followup.send(view=view, ephemeral=True)
 

@@ -233,6 +233,7 @@ class PanelView(discord.ui.LayoutView):
         grant: dict[str, Any] | None,
         is_owner: bool,
         selected_id: str | None = None,
+        connect_url: str | None = None,
     ) -> None:
         super().__init__(timeout=600.0)
         self.owner_id = owner_id
@@ -242,6 +243,7 @@ class PanelView(discord.ui.LayoutView):
         self.grant = grant
         self.is_owner = is_owner
         self.selected_id = selected_id or (str(accounts[0]["id"]) if accounts else None)
+        self.connect_url = connect_url
         self.screen = "home"  # home | status | more | presets
         self.rebuild()
 
@@ -299,9 +301,9 @@ class PanelView(discord.ui.LayoutView):
         if not acct:
             max_accts = self.grant["max_accounts"] if self.grant else "∞"
             head = (
-                f"-# bloom · Panel\n"
-                f"### {emoji('warning')} No account connected\n"
-                f"-# Run `/link` to connect your Discord account."
+                f"-# bloom · Step 1 of 2\n"
+                f"### {emoji('gem')} Connect your Discord account\n"
+                f"-# Tap the button below — once authorized, run `/panel` again to edit your vibe."
             )
             container.add_item(discord.ui.TextDisplay(head))
             container.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
@@ -313,7 +315,24 @@ class PanelView(discord.ui.LayoutView):
                     )
                 )
             )
-            container.add_item(discord.ui.TextDisplay("-# Play Bloom anytime at bloom.theveo.wtf"))
+            row = discord.ui.ActionRow()
+            if self.connect_url:
+                row.add_item(
+                    discord.ui.Button(
+                        label="Connect Discord",
+                        style=discord.ButtonStyle.link,
+                        url=self.connect_url,
+                    )
+                )
+            row.add_item(
+                discord.ui.Button(
+                    label="Play Bloom",
+                    style=discord.ButtonStyle.link,
+                    url="https://bloom.theveo.wtf/",
+                )
+            )
+            container.add_item(row)
+            container.add_item(discord.ui.TextDisplay("-# No password or token · link expires in 10 minutes"))
             return
 
         presence = acct.get("presence") or {}
