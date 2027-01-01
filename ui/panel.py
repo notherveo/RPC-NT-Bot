@@ -11,10 +11,13 @@ Sub-screens (1 click away — no deep nesting):
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlparse
 
 import discord
+import httpx
 
 from db import SupabaseDB
 from presets import PRESETS
@@ -110,19 +113,64 @@ class TextModal(discord.ui.Modal, title="Edit What Shows on Your Profile"):
         await self.panel_view.patch_presence(interaction, patch)
 
 
+_IMGBB_PATH_RE = re.compile(r"^/[A-Za-z0-9_-]{3,32}/?$")
+_OG_IMAGE_RE = re.compile(
+    r'<meta[^>]+(?:property=["\']og:image["\'][^>]+content=["\'](https://i\.ibb\.co/[^"\']+)["\']|content=["\'](https://i\.ibb\.co/[^"\']+)["\'][^>]+property=["\']og:image["\'])',
+    re.IGNORECASE,
+)
+
+
+async def resolve_image_url(raw: str) -> tuple[str, str | None]:
+    """Resolve an ibb.co viewer link to its direct https://i.ibb.co/... image URL.
+
+    Leaves direct URLs, asset keys, and empty strings untouched. Strictly
+    allowlists https://ibb.co/<code> paths to avoid SSRF.
+    """
+    url = raw.strip()
+    if not url:
+        return "", None
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if host not in {"ibb.co", "www.ibb.co"}:
+        return url, None
+    if parsed.scheme != "https" or not _IMGBB_PATH_RE.match(parsed.path):
+        return "", "Invalid ibb.co link — paste a valid https://ibb.co/... or https://i.ibb.co/... URL."
+
+    try:
+        async with httpx.AsyncClient(timeout=6.0, follow_redirects=False) as client:
+            resp = await client.get(
+                f"https://ibb.co{parsed.path.rstrip('/')}",
+                headers={"User-Agent": "BloomBot/1.0"},
+            )
+    except Exception:
+        return "", "Could not reach ibb.co right now — paste the direct https://i.ibb.co/... link instead."
+
+    if resp.status_code != 200:
+        return "", f"Could not load that ibb.co link (HTTP {resp.status_code}). Use the direct https://i.ibb.co/... link."
+
+    match = _OG_IMAGE_RE.search(resp.text)
+    if not match:
+        return "", "Couldn't find the image on that ibb.co page — copy the 'Direct link' (https://i.ibb.co/...)."
+
+    direct = (match.group(1) or match.group(2) or "").strip()
+    if not direct.startswith("https://i.ibb.co/"):
+        return "", "Could not extract a direct i.ibb.co image link."
+    return direct[:256], None
+
+
 class ImagesModal(discord.ui.Modal, title="Edit Images"):
     large_image = discord.ui.TextInput(
-        label="Main Image Link (direct https:// URL)",
+        label="Main Image (ibb.co or direct URL)",
         max_length=256,
         required=False,
-        placeholder="https://i.ibb.co/xxxxx/image.jpg",
+        placeholder="https://ibb.co/xxxxx or https://i.ibb.co/...",
     )
     large_text = discord.ui.TextInput(label="Main Image Hover Text", max_length=128, required=False)
     small_image = discord.ui.TextInput(
-        label="Small Corner Icon Link (optional)",
+        label="Corner Icon (ibb.co or direct URL)",
         max_length=256,
         required=False,
-        placeholder="https://i.ibb.co/xxxxx/icon.png",
+        placeholder="https://ibb.co/xxxxx or https://i.ibb.co/...",
     )
     small_text = discord.ui.TextInput(label="Corner Icon Hover Text", max_length=128, required=False)
 
@@ -136,12 +184,26 @@ class ImagesModal(discord.ui.Modal, title="Edit Images"):
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
+        large_url, large_err = await resolve_image_url(self.large_image.value)
+        if large_err:
+            await interaction.followup.send(
+                view=v2_error("Main image link failed", hint=large_err),
+                ephemeral=True,
+            )
+            return
+        small_url, small_err = await resolve_image_url(self.small_image.value)
+        if small_err:
+            await interaction.followup.send(
+                view=v2_error("Corner icon link failed", hint=small_err),
+                ephemeral=True,
+            )
+            return
         await self.panel_view.patch_presence(
             interaction,
             {
-                "large_image": self.large_image.value.strip(),
+                "large_image": large_url,
                 "large_text": self.large_text.value.strip(),
-                "small_image": self.small_image.value.strip(),
+                "small_image": small_url,
                 "small_text": self.small_text.value.strip(),
             },
         )
