@@ -668,7 +668,7 @@ export class BloomUI {
           <button type="button" class="btn-unlink" id="cloudLogoutBtn">Unlink</button>
         </div>`
       : `<div class="info-note">
-          <strong>Want cloud save + Discord sync?</strong> Run <strong>/play</strong> inside <strong>/blush</strong> for a 1-click link. No password or token needed.
+          <strong>Want cloud save + Discord sync?</strong> Run <strong>/panel</strong> inside <strong>/blush</strong> and connect your account once.
         </div>`;
 
     this.elPresenceBody.innerHTML = `

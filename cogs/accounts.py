@@ -1,13 +1,11 @@
-"""User commands: /play, /panel (blush Components V2 + instant defer).
+"""User command: /panel (blush Components V2 + instant defer).
 
-Redundant /link and /accounts commands were removed — connecting, switching,
-and adding alt accounts all live right inside /panel.
+Everything lives inside /panel: Connect Discord, Add Account, Start/Stop,
+Edit Text, Status, Images, Buttons, Timer, Templates, Refresh, and Remove.
 """
 
 from __future__ import annotations
 
-import hashlib
-import secrets
 from datetime import datetime, timedelta, timezone
 
 import discord
@@ -46,53 +44,6 @@ class AccountsCog(commands.Cog):
             )
             return False, None
         return True, grant
-
-    @app_commands.command(name="play", description="Open Bloom linked to your Discord account with cloud save.")
-    async def play(self, interaction: discord.Interaction) -> None:
-        await interaction.response.defer(ephemeral=True)
-        raw_token = secrets.token_urlsafe(32)
-        token_hash = hashlib.sha256(raw_token.encode("ascii")).hexdigest()
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-        display_name = getattr(interaction.user, "display_name", None) or interaction.user.name
-
-        try:
-            await self.bot.db.create_game_magic_link(
-                token_hash=token_hash,
-                discord_user_id=interaction.user.id,
-                username=interaction.user.name,
-                display_name=display_name,
-                avatar_url=interaction.user.display_avatar.url,
-                expires_at=expires_at,
-            )
-        except Exception:
-            await interaction.followup.send(
-                view=v2_error(
-                    "Cloud link not ready yet",
-                    hint="Run supabase/game_schema.sql and deploy bloom-sync first.",
-                ),
-                ephemeral=True,
-            )
-            return
-
-        play_url = f"https://bloom.theveo.wtf/?link={raw_token}"
-        view, container = v2_card(
-            context=f"{interaction.user.name} · Greenhouse",
-            headline=f"{emoji('gem')} Open your greenhouse",
-            subtext="One-click link — syncs your petals, planters, and cozy vibe across devices.",
-            lines=[
-                mid(
-                    stat("Link expires", f"<t:{int(expires_at.timestamp())}:R>"),
-                    stat("Control", "/panel"),
-                )
-            ],
-            thumbnail=interaction.user.display_avatar.url,
-            footer="One-time link · profile syncing requires active /blush access",
-            compact=True,
-        )
-        row = discord.ui.ActionRow()
-        row.add_item(discord.ui.Button(label="Open My Greenhouse", style=discord.ButtonStyle.link, url=play_url))
-        container.add_item(row)
-        await interaction.followup.send(view=view, ephemeral=True)
 
     async def _build_connect_url(self, user_id: int, grant: dict | None, *, label: str = "") -> tuple[str | None, str | None]:
         """Create a 10-minute PKCE OAuth2 URL if user is below max_accounts."""
