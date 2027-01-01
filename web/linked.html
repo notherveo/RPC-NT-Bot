@@ -6,19 +6,19 @@
   <title>bloom — Linked</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #0e0e11;
-      --surface-2: #141418;
-      --line: #1e1e23;
-      --line-strong: #2b2b33;
-      --text: #ffffff;
-      --muted: #b4b4be;
-      --dim: #8a8a96;
-      --ok: #6ee7b7;
-      --err: #fca5a5;
+      --bg: #f5efe3;
+      --paper: #fcfaf4;
+      --edge: #dfd5c2;
+      --ink: #2c2922;
+      --soft: #5a5446;
+      --dim: #7d7564;
+      --moss: #486843;
+      --moss-soft: #e6ede2;
+      --err: #9e4738;
+      --err-soft: #f7e9e6;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -26,91 +26,129 @@
       display: grid;
       place-items: center;
       padding: 24px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse 75% 65% at 50% 10%, #e4eee6 0%, transparent 65%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     .panel {
       width: 100%;
-      max-width: 400px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
+      max-width: 410px;
+      background: var(--paper);
+      border: 1px solid var(--edge);
+      border-radius: 20px;
       padding: 28px;
+      box-shadow: 0 22px 58px rgba(61, 49, 32, 0.11);
     }
     .top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--line);
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--edge);
       margin-bottom: 22px;
     }
     .brand {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
     }
+    .brand svg { color: var(--moss); }
     .status {
-      font-family: "JetBrains Mono", ui-monospace, monospace;
       font-size: 11px;
+      font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--ok);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--moss-soft);
+      color: var(--moss);
     }
-    .status.err { color: var(--err); }
+    .status.err {
+      background: var(--err-soft);
+      color: var(--err);
+    }
     h1 {
-      font-size: 24px;
-      font-weight: 600;
-      letter-spacing: -0.03em;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
       margin-bottom: 8px;
     }
     p {
       font-size: 14px;
       line-height: 1.55;
-      color: var(--muted);
+      color: var(--soft);
     }
     .account {
-      margin-top: 22px;
+      margin-top: 20px;
       padding: 12px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: var(--surface-2);
+      border-radius: 13px;
+      border: 1px solid var(--edge);
+      background: var(--bg);
       display: none;
       align-items: center;
       gap: 12px;
     }
     .avatar {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       object-fit: cover;
-      border: 1px solid var(--line-strong);
+      border: 1px solid var(--edge);
       flex-shrink: 0;
     }
-    .acc-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
-    .acc-handle {
-      font-family: "JetBrains Mono", ui-monospace, monospace;
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-    .foot {
+    .acc-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .acc-handle { font-size: 12px; color: var(--soft); }
+    .actions {
       margin-top: 22px;
-      font-family: "JetBrains Mono", ui-monospace, monospace;
-      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--moss);
+      color: #fcfaf4;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .foot {
+      margin-top: 16px;
+      font-size: 12px;
       color: var(--dim);
+      text-align: center;
     }
   </style>
 </head>
 <body>
   <main class="panel">
     <div class="top">
-      <div class="brand">bloom</div>
+      <div class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21V11" />
+          <path d="M12 13C8.5 13 6 10.5 6 7c3.5 0 6 2.5 6 6Z" />
+          <path d="M12 11c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z" />
+        </svg>
+        bloom
+      </div>
       <div id="status" class="status">Linked</div>
     </div>
     <h1 id="title">Account linked</h1>
-    <p id="message">Your worker starts automatically in a few seconds. Run /panel in Discord to customize your presence.</p>
+    <p id="message">Your worker starts automatically in a few seconds. Run /panel in Discord to customize your presence or apply the Bloom greenhouse preset.</p>
     <div id="account" class="account">
       <img id="avatar" class="avatar" alt="" style="display:none" />
       <div>
@@ -118,7 +156,10 @@
         <div id="accHandle" class="acc-handle"></div>
       </div>
     </div>
-    <div class="foot">Close this tab and return to Discord.</div>
+    <div class="actions">
+      <a class="btn" href="https://bloom.theveo.wtf/">Open Bloom Greenhouse →</a>
+    </div>
+    <div class="foot">You can close this tab and return to Discord.</div>
   </main>
 
   <script>

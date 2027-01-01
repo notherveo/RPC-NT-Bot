@@ -7,7 +7,7 @@
   <meta name="description" content="A quiet, sunlit idle greenhouse game. Plant seeds, tend blooms, discover rare flora, and optionally share your presence." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./game/styles.css" />
 </head>
 <body>
@@ -62,6 +62,26 @@
           <div class="window-pane"></div>
           <div class="window-pane"></div>
         </div>
+        <!-- Soft trailing ivy vines framing the sunlit glass -->
+        <svg class="hanging-vine vine-left" width="160" height="210" viewBox="0 0 160 210" fill="none">
+          <path d="M22 -4 C24 38, 12 72, 26 118 C34 146, 22 174, 30 198" stroke="#5a7651" stroke-width="2" stroke-linecap="round" opacity="0.58" />
+          <path d="M22 30 C8 30, 4 44, 16 48 C24 42, 24 34, 22 30 Z" fill="#708f64" opacity="0.65" />
+          <path d="M20 62 C34 58, 42 70, 32 78 C24 74, 20 68, 20 62 Z" fill="#5a7651" opacity="0.6" />
+          <path d="M20 98 C6 96, 2 110, 14 116 C22 110, 22 104, 20 98 Z" fill="#7c9a6f" opacity="0.65" />
+          <path d="M27 134 C40 130, 48 144, 38 152 C29 148, 27 140, 27 134 Z" fill="#5d7c54" opacity="0.55" />
+          <path d="M25 168 C12 168, 9 180, 20 185 C26 180, 26 173, 25 168 Z" fill="#7a986e" opacity="0.6" />
+          <path d="M72 -4 C76 28, 66 56, 74 90 C80 112, 70 132, 76 146" stroke="#64815b" stroke-width="1.6" stroke-linecap="round" opacity="0.45" />
+          <path d="M74 26 C62 24, 58 36, 68 40 C74 36, 74 30, 74 26 Z" fill="#7a986e" opacity="0.5" />
+          <path d="M71 58 C84 54, 90 66, 80 72 C74 68, 71 62, 71 58 Z" fill="#5a7651" opacity="0.48" />
+          <path d="M73 94 C62 94, 59 106, 69 109 C74 104, 74 98, 73 94 Z" fill="#7c9a6f" opacity="0.46" />
+        </svg>
+        <svg class="hanging-vine vine-right" width="160" height="190" viewBox="0 0 160 190" fill="none">
+          <path d="M134 -4 C130 34, 142 66, 128 112 C122 132, 132 154, 126 172" stroke="#5a7651" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+          <path d="M134 28 C148 26, 152 40, 140 44 C134 39, 134 33, 134 28 Z" fill="#708f64" opacity="0.62" />
+          <path d="M136 62 C122 58, 114 70, 126 78 C134 74, 136 68, 136 62 Z" fill="#5a7651" opacity="0.58" />
+          <path d="M132 98 C146 96, 150 110, 138 116 C132 110, 132 104, 132 98 Z" fill="#7c9a6f" opacity="0.6" />
+          <path d="M126 136 C114 134, 108 146, 118 152 C126 148, 126 142, 126 136 Z" fill="#5d7c54" opacity="0.5" />
+        </svg>
       </div>
 
       <div class="sunbeams" aria-hidden="true"></div>
@@ -130,7 +150,7 @@
     <div class="drawer-body" id="shopBody"></div>
   </aside>
 
-  <aside class="drawer" id="drawerJournal" aria-label="Botanical Journal">
+      <aside class="drawer" id="drawerJournal" aria-label="Botanical Journal">
     <div class="drawer-head">
       <div>
         <h2 class="drawer-title">Botanical Journal</h2>

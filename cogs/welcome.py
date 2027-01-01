@@ -29,10 +29,10 @@ def build_welcome_view(
     view, container = v2_card(
         context=context,
         headline=f"{emoji('gem')} Hey, I'm bloom",
-        subtext="24/7 Discord Rich Presence hosting — zero user token needed.",
+        subtext="A cozy daylight greenhouse game with optional 24/7 Discord presence.",
         lines=[
-            "Keep your custom presence live even with Discord closed.",
-            mid(stat("Auth", "OAuth2 PKCE"), stat("Control", "/panel"), stat("Site", "bloom.theveo.wtf")),
+            "Tend blooms at **bloom.theveo.wtf**, and keep your custom presence live around the clock from `/panel`.",
+            mid(stat("Game", "bloom.theveo.wtf"), stat("Panel", "/panel"), stat("Auth", "OAuth2 PKCE")),
         ],
         thumbnail=thumbnail,
         footer="Tap Ask Access to open a private ticket with the owners",
@@ -45,6 +45,13 @@ def build_welcome_view(
             label="Ask Access",
             style=discord.ButtonStyle.primary,
             custom_id="bloom:ask_access",
+        )
+    )
+    row.add_item(
+        discord.ui.Button(
+            label="Play Bloom",
+            style=discord.ButtonStyle.link,
+            url="https://bloom.theveo.wtf/",
         )
     )
     container.add_item(row)

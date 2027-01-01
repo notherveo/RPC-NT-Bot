@@ -338,10 +338,10 @@ class PanelView(discord.ui.LayoutView):
         elif self.screen == "more":
             head = f"-# {handle} · More\n### {dot} {label}\n-# {state_label} · Access {_fmt_access_remaining(self.grant, self.is_owner)}"
             body = "**Presets** · quick templates   **Refresh** · sync status   **Unlink** · remove account"
-            footer = "Run /link anytime to add another account"
+            footer = "Play the greenhouse game anytime at bloom.theveo.wtf"
         elif self.screen == "presets":
             head = f"-# {handle} · Presets\n### {emoji('gift')} {label}\n-# Choose a template to apply immediately."
-            body = "\n".join(f"**{p['label']}** · {p['description']}" for p in list(PRESETS.values())[:5])
+            body = "\n".join(f"**{p['label']}** · {p['description']}" for p in PRESETS.values())
             footer = "Changes go live in ~15 seconds"
         else:
             head = (
@@ -399,6 +399,9 @@ class PanelView(discord.ui.LayoutView):
             container.add_item(row)
             back_row = discord.ui.ActionRow()
             back_row.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
+            back_row.add_item(
+                discord.ui.Button(label="Play Bloom", style=discord.ButtonStyle.link, url="https://bloom.theveo.wtf/")
+            )
             container.add_item(back_row)
         elif self.screen == "presets":
             preset_opts = [

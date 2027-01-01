@@ -126,7 +126,7 @@ export const UPGRADES = [
     maxLevel: 5,
     baseCost: 65,
     costMult: 2.1,
-    effectLabel: (lvl) => (lvl === 0 ? "Locked" : `Every ${Math.max(4, 14 - lvl * 2)}s`),
+    effectLabel: (lvl) => (lvl === 0 ? "Not installed" : `Every ${Math.max(4, 14 - lvl * 2)}s`),
   },
   {
     id: "spores",

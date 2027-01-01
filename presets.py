@@ -5,6 +5,27 @@ from __future__ import annotations
 from typing import Any
 
 PRESETS: dict[str, dict[str, Any]] = {
+    "bloom": {
+        "label": "Bloom — Daylight Greenhouse",
+        "description": "Official Bloom idle greenhouse presence",
+        "presence": {
+            "activity_type": "playing",
+            "status_display_type": "details",
+            "name": "Bloom",
+            "details": "Tending the greenhouse",
+            "state": "bloom.theveo.wtf",
+            "state_url": "https://bloom.theveo.wtf",
+            "large_image": "",
+            "large_text": "Bloom — Daylight Greenhouse",
+            "small_image": "",
+            "small_text": "",
+            "buttons": [
+                {"label": "Play Bloom", "url": "https://bloom.theveo.wtf/"},
+                {"label": "Join /blush", "url": "https://discord.gg/bJwEeK4wuZ"},
+            ],
+            "elapsed": True,
+        },
+    },
     "blush": {
         "label": "/blush (Staff)",
         "description": "Official /blush listening presence with links",

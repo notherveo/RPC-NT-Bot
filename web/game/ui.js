@@ -96,6 +96,7 @@ export class BloomUI {
       btn.dataset.index = String(i);
       btn.innerHTML = `
         <span class="plot-hint"></span>
+        <span class="ready-badge" style="display:none"></span>
         <div class="pot-slot">
           <div class="plant-layer"></div>
           <div class="pot-layer"></div>
@@ -262,7 +263,7 @@ export class BloomUI {
 
     // Conservatory caption
     const foundCount = Object.keys(state.collection).length;
-    this.elSpeciesStat.textContent = `${foundCount} / ${FLOWERS.length} species`;
+    this.elSpeciesStat.textContent = `${foundCount}/${FLOWERS.length} species`;
     const unlocked = getUnlockedPlots(state);
     const readyCount = state.plots.slice(0, unlocked).filter((p) => p.flowerId && p.progress >= 1).length;
     const growingCount = state.plots.slice(0, unlocked).filter((p) => p.flowerId && p.progress < 1).length;
@@ -280,7 +281,7 @@ export class BloomUI {
     const autoSec = getAutoMistIntervalSec(state);
     this.elBenchMeta.textContent = autoSec
       ? `Auto-mister · ${autoSec}s`
-      : `${unlocked} / 6 planters open`;
+      : `${unlocked}/6 planters open`;
 
     // Pots
     for (let i = 0; i < this.plotEls.length; i++) {
@@ -306,30 +307,33 @@ export class BloomUI {
     el.classList.toggle("is-bloom", !locked && stage === "bloom");
 
     const hintEl = el.querySelector(".plot-hint");
+    const readyBadge = el.querySelector(".ready-badge");
     const progWrap = el.querySelector(".pot-progress");
     const progFill = el.querySelector(".pot-progress-fill");
 
     if (locked) {
       hintEl.textContent = "Unlock in Shop";
+      readyBadge.style.display = "none";
       el.setAttribute("aria-label", `Planter ${idx + 1}, locked. Open Shop to unlock.`);
       progWrap.style.display = "none";
     } else if (!plot.flowerId) {
       hintEl.textContent = "Plant seed";
+      readyBadge.style.display = "none";
       el.setAttribute("aria-label", `Planter ${idx + 1}, empty. Click to plant a seed.`);
       progWrap.style.display = "none";
     } else {
       const f = FLOWER_BY_ID[plot.flowerId];
       if (stage === "bloom") {
         hintEl.textContent = `Harvest ${f.name} (+${f.petalValue})`;
+        readyBadge.textContent = `+${f.petalValue}`;
+        readyBadge.style.display = "inline-block";
         el.setAttribute("aria-label", `Planter ${idx + 1}, ${f.name} in full bloom. Click to harvest ${f.petalValue} petals.`);
-        progWrap.style.display = "block";
-        progWrap.classList.add("ready");
-        progFill.style.width = "100%";
+        progWrap.style.display = "none";
       } else {
         hintEl.textContent = `Mist ${f.name}`;
+        readyBadge.style.display = "none";
         el.setAttribute("aria-label", `Planter ${idx + 1}, growing ${f.name}. Click to mist.`);
         progWrap.style.display = "block";
-        progWrap.classList.remove("ready");
         progFill.style.width = `${Math.max(6, Math.round(plot.progress * 100))}%`;
       }
     }
@@ -415,7 +419,7 @@ export class BloomUI {
           </div>
           <span class="rarity-pill" style="background:${r.bg};color:${r.color}">${r.label}</span>
           <div class="journal-note">${discovered ? f.note : "Keep tending heirloom mixes to discover this bloom."}</div>
-          <div class="journal-count">${discovered ? `Harvested ${count}× · +${f.petalValue} petals` : "Not yet harvested"}</div>
+          <div class="journal-count">${discovered ? `${count}× harvested · +${f.petalValue}` : "Not yet harvested"}</div>
         </div>
       `;
     }).join("");
@@ -424,7 +428,7 @@ export class BloomUI {
       const done = state.achievements.includes(a.id);
       return `
         <div class="ach-item ${done ? "done" : ""}">
-          <div class="ach-dot">✓</div>
+          <div class="ach-dot" aria-hidden="true">${done ? "✓" : ""}</div>
           <div>
             <div class="ach-title">${a.title}</div>
             <div class="ach-desc">${a.desc}</div>
@@ -467,7 +471,7 @@ export class BloomUI {
           <div class="toggle-desc">Optional. Bloom works 100% without it.</div>
         </div>
         <label class="switch">
-          <input type="checkbox" id="rpcEnabledToggle" ${rpc.enabled ? "checked" : ""} />
+          <input type="checkbox" id="rpcEnabledToggle" aria-label="Enable Presence Integration" ${rpc.enabled ? "checked" : ""} />
           <span class="switch-track"></span>
         </label>
       </div>
