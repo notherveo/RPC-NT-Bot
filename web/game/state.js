@@ -37,6 +37,8 @@ export function createDefaultState() {
       spores: 0,
       planter: 0,
     },
+    potStyle: "terracotta",
+    ownedStyles: ["terracotta"],
     collection: {},   // flowerId -> count harvested
     achievements: [], // array of unlocked achievement ids
     activeOrder: null,
@@ -78,12 +80,18 @@ function sanitizeState(raw) {
     soundEnabled: typeof raw.soundEnabled === "boolean" ? raw.soundEnabled : true,
     selectedSeed: typeof raw.selectedSeed === "string" ? raw.selectedSeed : "mystery",
     upgrades: {
-      can: clamp(parseInt(raw.upgrades?.can, 10) || 0, 0, 6),
-      lamp: clamp(parseInt(raw.upgrades?.lamp, 10) || 0, 0, 6),
-      mister: clamp(parseInt(raw.upgrades?.mister, 10) || 0, 0, 5),
-      spores: clamp(parseInt(raw.upgrades?.spores, 10) || 0, 0, 5),
+      can: clamp(parseInt(raw.upgrades?.can, 10) || 0, 0, 8),
+      lamp: clamp(parseInt(raw.upgrades?.lamp, 10) || 0, 0, 8),
+      mister: clamp(parseInt(raw.upgrades?.mister, 10) || 0, 0, 6),
+      spores: clamp(parseInt(raw.upgrades?.spores, 10) || 0, 0, 7),
       planter: clamp(parseInt(raw.upgrades?.planter, 10) || 0, 0, 3),
     },
+    potStyle: ["terracotta", "celadon", "brass", "porcelain"].includes(raw.potStyle)
+      ? raw.potStyle
+      : "terracotta",
+    ownedStyles: Array.isArray(raw.ownedStyles)
+      ? Array.from(new Set(["terracotta", ...raw.ownedStyles.filter((s) => ["terracotta", "celadon", "brass", "porcelain"].includes(s))]))
+      : ["terracotta"],
     collection: {},
     achievements: Array.isArray(raw.achievements)
       ? raw.achievements.filter((id) => typeof id === "string")

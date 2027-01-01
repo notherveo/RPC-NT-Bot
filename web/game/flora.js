@@ -214,7 +214,7 @@ export function renderJournalThumb(flower, discovered) {
 /**
  * Terracotta planter SVG with moisture-responsive soil.
  */
-export function renderPotSVG(moisture = 0.35, locked = false, uid = 0) {
+export function renderPotSVG(moisture = 0.35, locked = false, uid = 0, style = "terracotta") {
   if (locked) {
     return `
       <svg class="pot-svg locked" viewBox="0 0 120 74" aria-hidden="true">
@@ -227,28 +227,41 @@ export function renderPotSVG(moisture = 0.35, locked = false, uid = 0) {
   // Soil darkens softly with moisture
   const soilTop = moisture > 0.65 ? "#4a382c" : moisture > 0.3 ? "#624b3c" : "#7a614e";
   const soilRim = moisture > 0.65 ? "#3b2c22" : "#513d30";
-  const bodyId = `terraBody-${uid}`;
-  const rimId = `terraRim-${uid}`;
+
+  const PALETTES = {
+    terracotta: { b1: "#c98664", b2: "#b87152", b3: "#96563b", r1: "#d29270", r2: "#be7757", r3: "#9b5c40", hi: "#e4b092", shade: "#7c422a", band: null },
+    celadon:    { b1: "#b2c8b8", b2: "#95b29e", b3: "#73907c", r1: "#c3d7c8", r2: "#9cb9a5", r3: "#779581", hi: "#e3eee6", shade: "#4e6957", band: "#dce8df" },
+    brass:      { b1: "#d9ba7b", b2: "#be9957", b3: "#8f6d34", r1: "#e6c98e", r2: "#c6a05d", r3: "#957238", hi: "#f5e3b8", shade: "#644b22", band: "#e8cf97" },
+    porcelain:  { b1: "#f4f1ea", b2: "#e8e3d8", b3: "#d2cbc0", r1: "#fbf9f4", r2: "#ece7dd", r3: "#d5cec2", hi: "#ffffff", shade: "#8c9eb4", band: "#5a769c" },
+  };
+  const pal = PALETTES[style] || PALETTES.terracotta;
+  const bodyId = `potBody-${style}-${uid}`;
+  const rimId = `potRim-${style}-${uid}`;
+
+  const bandSvg = pal.band
+    ? `<path d="M25 41 L95 41 L93.5 47 L26.5 47 Z" fill="${pal.band}" opacity="${style === "porcelain" ? "0.78" : "0.42"}" />`
+    : "";
 
   return `
     <svg class="pot-svg" viewBox="0 0 120 74" aria-hidden="true">
       <defs>
         <linearGradient id="${bodyId}" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#c98664" />
-          <stop offset="48%" stop-color="#b87152" />
-          <stop offset="100%" stop-color="#96563b" />
+          <stop offset="0%" stop-color="${pal.b1}" />
+          <stop offset="48%" stop-color="${pal.b2}" />
+          <stop offset="100%" stop-color="${pal.b3}" />
         </linearGradient>
         <linearGradient id="${rimId}" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#d29270" />
-          <stop offset="55%" stop-color="#be7757" />
-          <stop offset="100%" stop-color="#9b5c40" />
+          <stop offset="0%" stop-color="${pal.r1}" />
+          <stop offset="55%" stop-color="${pal.r2}" />
+          <stop offset="100%" stop-color="${pal.r3}" />
         </linearGradient>
       </defs>
       <ellipse cx="60" cy="14" rx="42" ry="7.5" fill="${soilRim}" />
       <ellipse cx="60" cy="13.5" rx="38" ry="5.5" fill="${soilTop}" />
       <path d="M21 22 L99 22 L90 66 Q89 71 83 71 L37 71 Q31 71 30 66 Z" fill="url(#${bodyId})" />
-      <path d="M22 22 L98 22 L96.5 29 L23.5 29 Z" fill="#7c422a" opacity="0.24" />
+      ${bandSvg}
+      <path d="M22 22 L98 22 L96.5 29 L23.5 29 Z" fill="${pal.shade}" opacity="0.22" />
       <rect x="15" y="13" width="90" height="12" rx="4.5" fill="url(#${rimId})" />
-      <path d="M21 15.5 L99 15.5" stroke="#e4b092" stroke-width="1.2" opacity="0.5" stroke-linecap="round" />
+      <path d="M21 15.5 L99 15.5" stroke="${pal.hi}" stroke-width="1.3" opacity="0.65" stroke-linecap="round" />
     </svg>`;
 }

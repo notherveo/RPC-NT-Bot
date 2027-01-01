@@ -100,41 +100,59 @@ export const FLOWERS = [
 
 export const FLOWER_BY_ID = Object.fromEntries(FLOWERS.map((f) => [f.id, f]));
 
+export const MYSTERY_SEED_COST = 5;
+export const TONIC_COST = 30;
+export const ORDER_SWAP_COST = 25;
+
+export const POT_STYLES = [
+  { id: "terracotta", name: "Terracotta",    cost: 0,   desc: "Classic warm kiln-fired clay." },
+  { id: "celadon",    name: "Celadon Glaze", cost: 180, desc: "Soft sage stoneware with glossy rim." },
+  { id: "brass",      name: "Antique Brass", cost: 420, desc: "Warm brushed brass conservatory pots." },
+  { id: "porcelain",  name: "Delft Porcelain", cost: 750, desc: "Heirloom ivory glazed ceramic with cobalt band." },
+];
+
+export function getSeedCost(seedId) {
+  if (!seedId || seedId === "mystery") return MYSTERY_SEED_COST;
+  const f = FLOWER_BY_ID[seedId];
+  if (!f) return MYSTERY_SEED_COST;
+  return Math.max(2, Math.round(f.petalValue * 0.25));
+}
+
 export const UPGRADES = [
   {
     id: "can",
     name: "Copper Watering Can",
     description: "Each mist boosts plant growth further.",
-    maxLevel: 6,
-    baseCost: 20,
-    costMult: 1.85,
+    maxLevel: 8,
+    baseCost: 25,
+    costMult: 1.9,
     effectLabel: (lvl) => `+${(22 + lvl * 10)}% growth per mist`,
   },
   {
     id: "lamp",
     name: "Full-Spectrum Glasshouse",
     description: "Cleaner panes & soft warmth speed up passive growth.",
-    maxLevel: 6,
-    baseCost: 35,
-    costMult: 1.9,
+    maxLevel: 8,
+    baseCost: 40,
+    costMult: 1.95,
     effectLabel: (lvl) => `${(1 + lvl * 0.22).toFixed(2)}× passive growth`,
   },
   {
     id: "mister",
     name: "Brass Auto-Mister",
     description: "Gently mists every growing pot on a timer.",
-    maxLevel: 5,
-    baseCost: 65,
-    costMult: 2.1,
-    effectLabel: (lvl) => (lvl === 0 ? "Not installed" : `Every ${Math.max(4, 14 - lvl * 2)}s`),
+    maxLevel: 6,
+    baseCost: 75,
+    costMult: 2.15,
+    effectLabel: (lvl) => (lvl === 0 ? "Not installed" : `Every ${Math.max(3, 14 - lvl * 2)}s`),
   },
   {
     id: "spores",
     name: "Heirloom Seed Mix",
     description: "Raises the chance of discovering rare & mythic flowers.",
-    maxLevel: 5,
-    baseCost: 55,
-    costMult: 2.0,
+    maxLevel: 7,
+    baseCost: 60,
+    costMult: 2.05,
     effectLabel: (lvl) => `+${lvl * 18}% rare luck`,
   },
   {
@@ -142,8 +160,8 @@ export const UPGRADES = [
     name: "Terracotta Planter",
     description: "Opens another sunlit spot on the potting bench.",
     maxLevel: MAX_PLOTS - STARTING_UNLOCKED_PLOTS,
-    baseCost: 45,
-    costMult: 2.45,
+    baseCost: 50,
+    costMult: 2.5,
     effectLabel: (lvl) => `${STARTING_UNLOCKED_PLOTS + lvl} / ${MAX_PLOTS} pots`,
   },
 ];

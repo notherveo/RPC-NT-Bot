@@ -6,10 +6,14 @@
 import {
   ACHIEVEMENTS,
   FLOWER_BY_ID,
+  ORDER_SWAP_COST,
+  POT_STYLES,
+  TONIC_COST,
   generateOrder,
   getAutoMistIntervalSec,
   getGrowRateMultiplier,
   getMistBoost,
+  getSeedCost,
   getUnlockedPlots,
   rollFlower,
   upgradeCost,
@@ -121,12 +125,24 @@ export class BloomEngine {
 
     const plot = this.state.plots[index];
 
-    // 1. Empty -> plant (check neighboring blooms for cross-pollination luck!)
+    // 1. Empty -> plant (uses seed packet cost with safe free fallback if broke)
     if (!plot.flowerId) {
-      const preferred =
+      let preferred =
         this.state.selectedSeed !== "mystery" && this.state.collection[this.state.selectedSeed]
           ? this.state.selectedSeed
           : null;
+
+      let cost = getSeedCost(preferred || "mystery");
+      let freeFallback = false;
+      if (this.state.petals < cost) {
+        // Never soft-lock a player: if they can't afford a chosen packet,
+        // tuck in a free mystery sprout (or notify if they picked a pricey seed).
+        preferred = null;
+        cost = 0;
+        freeFallback = true;
+      } else {
+        this.state.petals -= cost;
+      }
 
       let hasBloomNeighbor = false;
       for (const offset of [-1, 1]) {
@@ -147,7 +163,7 @@ export class BloomEngine {
       plot.care = 0;
       plot.plantedAt = Date.now();
       this.state.stats.planted += 1;
-      this.onEvent({ type: "plant", index, flower, crossPollinated: synergy > 0 });
+      this.onEvent({ type: "plant", index, flower, cost, freeFallback, crossPollinated: synergy > 0 });
       this._checkAchievements();
       saveState(this.state);
       this.onChange(this.state);
@@ -238,6 +254,66 @@ export class BloomEngine {
     this.state.upgrades[upgradeId] = current + 1;
     this.onEvent({ type: "upgrade", upgrade: def, level: current + 1 });
     this._checkAchievements();
+    saveState(this.state);
+    this.onChange(this.state);
+    return true;
+  }
+
+  useSunburstTonic() {
+    if (this.state.petals < TONIC_COST) return false;
+    const unlocked = getUnlockedPlots(this.state);
+    const targets = [];
+    for (let i = 0; i < unlocked; i++) {
+      const plot = this.state.plots[i];
+      if (plot.flowerId && plot.progress < 1) {
+        targets.push(i);
+      }
+    }
+    if (targets.length === 0) return false;
+
+    this.state.petals -= TONIC_COST;
+    for (const idx of targets) {
+      const plot = this.state.plots[idx];
+      const flower = FLOWER_BY_ID[plot.flowerId];
+      if (!flower) continue;
+      plot.progress = Math.min(1, plot.progress + 0.45);
+      plot.moisture = 1;
+      plot.care = (plot.care || 0) + 1;
+      if (plot.progress >= 1) {
+        this.onEvent({ type: "bloom", index: idx, flower });
+      }
+    }
+    this.onEvent({ type: "tonic", indices: targets, cost: TONIC_COST });
+    saveState(this.state);
+    this.onChange(this.state);
+    return true;
+  }
+
+  swapOrder() {
+    if (this.state.petals < ORDER_SWAP_COST) return false;
+    this.state.petals -= ORDER_SWAP_COST;
+    this.state.activeOrder = generateOrder(this.state);
+    this.onEvent({ type: "order_swap", order: this.state.activeOrder });
+    saveState(this.state);
+    this.onChange(this.state);
+    return true;
+  }
+
+  buyOrSelectStyle(styleId) {
+    const def = POT_STYLES.find((s) => s.id === styleId);
+    if (!def) return false;
+    const owned = this.state.ownedStyles || ["terracotta"];
+    if (owned.includes(styleId)) {
+      this.state.potStyle = styleId;
+      saveState(this.state);
+      this.onChange(this.state);
+      return true;
+    }
+    if (this.state.petals < def.cost) return false;
+    this.state.petals -= def.cost;
+    this.state.ownedStyles = [...owned, styleId];
+    this.state.potStyle = styleId;
+    this.onEvent({ type: "style", style: def });
     saveState(this.state);
     this.onChange(this.state);
     return true;

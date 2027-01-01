@@ -8,10 +8,14 @@ import {
   FLOWER_BY_ID,
   FLOWERS,
   MOODS,
+  ORDER_SWAP_COST,
+  POT_STYLES,
   RARITY_META,
+  TONIC_COST,
   UPGRADES,
   getAutoMistIntervalSec,
   getRank,
+  getSeedCost,
   getUnlockedPlots,
   upgradeCost,
 } from "./data.js";
@@ -193,13 +197,40 @@ export class BloomUI {
     const sound = this.engine.state.soundEnabled;
 
     switch (evt.type) {
-      case "plant":
+      case "plant": {
         sfx.plant(sound);
         this._bouncePlot(evt.index);
-        this._spawnFloat(evt.index, evt.crossPollinated ? "Planted ✦" : "Planted");
-        if (evt.crossPollinated) {
+        const label = evt.freeFallback
+          ? "Sprout (free)"
+          : evt.cost > 0
+            ? `−${evt.cost}`
+            : "Planted";
+        this._spawnFloat(evt.index, evt.crossPollinated ? `${label} ✦` : label);
+        if (evt.freeFallback) {
+          this.showToast("Low petals — planted a free starter sprout");
+        } else if (evt.crossPollinated) {
           this.showToast("Neighbor bloom boosted rare seed luck!");
         }
+        break;
+      }
+
+      case "tonic":
+        sfx.bloom(sound);
+        for (const idx of evt.indices) {
+          this._bouncePlot(idx);
+          this._spawnDroplets(idx, 8);
+        }
+        this.showToast("Sunburst Tonic energized all growing plants!", true);
+        break;
+
+      case "order_swap":
+        sfx.buy(sound);
+        this.showToast(`New request from ${evt.order.neighbor}`);
+        break;
+
+      case "style":
+        sfx.buy(sound);
+        this.showToast(`Unlocked ${evt.style.name} planters!`, true);
         break;
 
       case "mist":
@@ -304,8 +335,9 @@ export class BloomUI {
       : `${unlocked}/6 planters open`;
 
     // Pots
+    const style = state.potStyle || "terracotta";
     for (let i = 0; i < this.plotEls.length; i++) {
-      this._renderPlot(this.plotEls[i], state.plots[i], i >= unlocked);
+      this._renderPlot(this.plotEls[i], state.plots[i], i >= unlocked, style);
     }
 
     // Seed tray
@@ -317,11 +349,11 @@ export class BloomUI {
     if (this.activeDrawer === "presence") this._updatePresencePreview(state);
   }
 
-  _renderPlot(el, plot, locked) {
+  _renderPlot(el, plot, locked, potStyle = "terracotta") {
     const idx = plot.index;
     const stage = !plot.flowerId ? "empty" : plot.progress >= 1 ? "bloom" : plot.progress >= 0.36 ? "bud" : "sprout";
     const moistureBucket = Math.round(plot.moisture * 3);
-    const renderKey = `${locked ? 1 : 0}:${plot.flowerId || ""}:${stage}:${moistureBucket}`;
+    const renderKey = `${locked ? 1 : 0}:${plot.flowerId || ""}:${stage}:${moistureBucket}:${potStyle}`;
 
     el.classList.toggle("is-locked", locked);
     el.classList.toggle("is-bloom", !locked && stage === "bloom");
@@ -374,7 +406,7 @@ export class BloomUI {
       this._lastPlotRenderKey[idx] = renderKey;
       const plantLayer = el.querySelector(".plant-layer");
       const potLayer = el.querySelector(".pot-layer");
-      potLayer.innerHTML = renderPotSVG(plot.moisture, locked, idx);
+      potLayer.innerHTML = renderPotSVG(plot.moisture, locked, idx, potStyle);
       plantLayer.innerHTML = locked || !plot.flowerId ? "" : renderPlantSVG(FLOWER_BY_ID[plot.flowerId], plot.progress);
     }
   }
@@ -417,15 +449,15 @@ export class BloomUI {
     this._lastSeedKey = key;
 
     const chips = [
-      `<span class="seed-label">Seed</span>`,
+      `<span class="seed-label">Seeds</span>`,
       `<button type="button" class="seed-chip ${state.selectedSeed === "mystery" ? "active" : ""}" data-seed="mystery">
         <span class="seed-swatch" style="background:linear-gradient(135deg,#e6ede2,#9d89ba)"></span>
-        Heirloom Mix
+        Heirloom <span class="seed-cost">${getSeedCost("mystery")}</span>
       </button>`,
       ...discovered.map(
         (f) => `<button type="button" class="seed-chip ${state.selectedSeed === f.id ? "active" : ""}" data-seed="${f.id}">
           <span class="seed-swatch" style="background:${f.palette.petal}"></span>
-          ${f.name}
+          ${f.name} <span class="seed-cost">${getSeedCost(f.id)}</span>
         </button>`
       ),
     ];
@@ -437,7 +469,20 @@ export class BloomUI {
   }
 
   _renderShop(state) {
-    this.elShopBody.innerHTML = UPGRADES.map((u) => {
+    const unlocked = getUnlockedPlots(state);
+    const hasGrowing = state.plots.slice(0, unlocked).some((p) => p.flowerId && p.progress < 1);
+    const canTonic = hasGrowing && state.petals >= TONIC_COST;
+    const canSwap = state.petals >= ORDER_SWAP_COST;
+    const ownedStyles = state.ownedStyles || ["terracotta"];
+
+    const styleSwatches = {
+      terracotta: "linear-gradient(135deg,#d29270,#96563b)",
+      celadon: "linear-gradient(135deg,#c3d7c8,#73907c)",
+      brass: "linear-gradient(135deg,#e6c98e,#8f6d34)",
+      porcelain: "linear-gradient(135deg,#fbf9f4,#5a769c)",
+    };
+
+    const upgradesHtml = UPGRADES.map((u) => {
       const lvl = state.upgrades[u.id] || 0;
       const maxed = lvl >= u.maxLevel;
       const cost = maxed ? 0 : upgradeCost(u, lvl);
@@ -456,8 +501,63 @@ export class BloomUI {
       `;
     }).join("");
 
+    const stylesHtml = POT_STYLES.map((st) => {
+      const owned = ownedStyles.includes(st.id);
+      const equipped = state.potStyle === st.id;
+      const canBuy = owned ? !equipped : state.petals >= st.cost;
+      return `
+        <div class="upgrade-card">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <span class="style-swatch" style="background:${styleSwatches[st.id]}"></span>
+            <div class="upgrade-info">
+              <h3>${st.name}</h3>
+              <p>${st.desc}</p>
+            </div>
+          </div>
+          <button type="button" class="btn-buy" data-style="${st.id}" ${canBuy ? "" : "disabled"}>
+            ${equipped ? "Equipped" : owned ? "Use" : `${st.cost} petals`}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    this.elShopBody.innerHTML = `
+      <div class="section-label">Quick Care</div>
+      <div class="upgrade-card">
+        <div class="upgrade-info">
+          <h3>Sunburst Tonic</h3>
+          <p>Instantly boosts every growing plant by +45% and adds care.</p>
+          <div class="upgrade-meta">${hasGrowing ? "Ready to pour" : "No growing plants"}</div>
+        </div>
+        <button type="button" class="btn-buy" id="btnUseTonic" ${canTonic ? "" : "disabled"}>${TONIC_COST} petals</button>
+      </div>
+      <div class="upgrade-card">
+        <div class="upgrade-info">
+          <h3>Carrier Bird</h3>
+          <p>Swap your active bouquet order for a new neighbor request.</p>
+          <div class="upgrade-meta">Current: ${state.activeOrder?.neighbor || "—"}</div>
+        </div>
+        <button type="button" class="btn-buy" id="btnSwapOrder" ${canSwap ? "" : "disabled"}>${ORDER_SWAP_COST} petals</button>
+      </div>
+
+      <div class="section-label">Tools & Glasshouse</div>
+      ${upgradesHtml}
+
+      <div class="section-label">Planter Styles</div>
+      ${stylesHtml}
+    `;
+
+    const tonicBtn = document.getElementById("btnUseTonic");
+    if (tonicBtn) tonicBtn.addEventListener("click", () => this.engine.useSunburstTonic());
+
+    const swapBtn = document.getElementById("btnSwapOrder");
+    if (swapBtn) swapBtn.addEventListener("click", () => this.engine.swapOrder());
+
     this.elShopBody.querySelectorAll("[data-upgrade]").forEach((btn) => {
       btn.addEventListener("click", () => this.engine.buyUpgrade(btn.dataset.upgrade));
+    });
+    this.elShopBody.querySelectorAll("[data-style]").forEach((btn) => {
+      btn.addEventListener("click", () => this.engine.buyOrSelectStyle(btn.dataset.style));
     });
   }
 
