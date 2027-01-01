@@ -109,6 +109,41 @@ class AccountsCog(commands.Cog):
         )
         await interaction.followup.send(view=view, ephemeral=True)
 
+    @commands.command(name="panel")
+    async def admin_panel(self, ctx: commands.Context, user: discord.User | None = None) -> None:
+        """Admin/owner prefix command: !panel @user to manage any user's Bloom panel."""
+        is_bot_owner = ctx.author.id in self.bot.settings.owner_ids
+        is_guild_admin = isinstance(ctx.author, discord.Member) and ctx.author.guild_permissions.administrator
+        if not (is_bot_owner or is_guild_admin):
+            return
+
+        target = user or ctx.author
+        accts = await self.bot.db.list_user_accounts(target.id)
+        grant = await self.bot.db.get_access_grant(target.id)
+
+        if not accts:
+            await ctx.reply(
+                view=v2_card(
+                    context=f"Admin · {target.name}",
+                    headline="No accounts connected",
+                    subtext=f"{target.mention} hasn't connected a Discord account via `/panel` yet.",
+                    compact=True,
+                )[0],
+                mention_author=False,
+            )
+            return
+
+        view = PanelView(
+            owner_id=target.id,
+            actor_id=ctx.author.id,
+            db=self.bot.db,
+            workers=self.bot.workers,
+            accounts=accts,
+            grant=grant,
+            is_owner=target.id in self.bot.settings.owner_ids,
+        )
+        await ctx.reply(view=view, mention_author=False)
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(AccountsCog(bot))

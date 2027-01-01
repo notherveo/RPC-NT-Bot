@@ -297,9 +297,11 @@ class PanelView(discord.ui.LayoutView):
         selected_id: str | None = None,
         connect_url: str | None = None,
         add_account_cb=None,
+        actor_id: int | None = None,
     ) -> None:
         super().__init__(timeout=600.0)
         self.owner_id = owner_id
+        self.actor_id = actor_id if actor_id is not None else owner_id
         self.db = db
         self.workers = workers
         self.accounts = accounts
@@ -528,7 +530,7 @@ class PanelView(discord.ui.LayoutView):
         container.add_item(discord.ui.TextDisplay(f"-# {footer}"))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self.owner_id:
+        if interaction.user.id != self.actor_id:
             await interaction.response.send_message(
                 view=v2_error("Not your panel", hint="Run /panel to open your own."),
                 ephemeral=True,

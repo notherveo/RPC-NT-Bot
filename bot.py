@@ -28,6 +28,7 @@ class RPCBot(commands.Bot):
     def __init__(self, settings: Settings) -> None:
         intents = discord.Intents.default()
         intents.members = True
+        intents.message_content = True
         super().__init__(command_prefix="!", intents=intents)
         self.settings = settings
         self.db = SupabaseDB(settings.supabase_url, settings.supabase_service_role_key)
