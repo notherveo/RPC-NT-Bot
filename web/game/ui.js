@@ -688,11 +688,11 @@ export class BloomUI {
 
       <div class="rpc-actions">
         <button type="button" class="btn-outline" id="copyPresenceBtn">Copy sanitized presence.json</button>
-        <a class="btn-outline" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Open /blush for 24/7 cloud /panel →</a>
+        <a class="btn-outline" href="/presence">Learn about Bloom Presence →</a>
       </div>
 
       <div class="info-note">
-        Bloom runs completely in your browser with no user tokens or secrets. For always-on cloud presence, use your existing <strong>/panel</strong> inside <strong>/blush</strong> — this export matches the exact <code>rpc-cloud</code> schema.
+        Bloom runs completely in your browser with no user tokens or secrets. Your petals grow 24/7, and your presence displays the coziness you want to share via <strong>/panel</strong> in <strong>/blush</strong>.
       </div>
     `;
 
