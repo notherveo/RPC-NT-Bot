@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bloom — Terms & Privacy</title>
+  <meta name="description" content="Terms of service, voluntary opt-in rules, access tiers, and privacy details for Bloom and /blush." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5efe3;
+      --paper: #fcfaf4;
+      --edge: #dfd5c2;
+      --ink: #2c2922;
+      --soft: #5a5446;
+      --dim: #7d7564;
+      --moss: #486843;
+      --moss-deep: #324a2e;
+      --moss-soft: #e6ede2;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -6%, #d9e8e0 0%, transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 780px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 22px 24px 40px;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--edge);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .brand svg { color: var(--moss); }
+    .back-link {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--edge);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { border-color: var(--moss); }
+    .hero { padding: 36px 0 22px; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--moss-deep);
+      background: var(--moss-soft);
+      border: 1px solid #c9d7c2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: clamp(30px, 4.5vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+    .lead {
+      margin-top: 10px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--soft);
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--edge);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+    .card p, .card li {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--soft);
+    }
+    .card ul {
+      padding-left: 18px;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .card strong { color: var(--ink); }
+    footer {
+      margin-top: auto;
+      padding-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--dim);
+    }
+    footer a { color: var(--moss); font-weight: 600; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="/">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21V11" />
+          <path d="M12 13C8.5 13 6 10.5 6 7c3.5 0 6 2.5 6 6Z" />
+          <path d="M12 11c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z" />
+        </svg>
+        bloom
+      </a>
+      <a class="back-link" href="/">← Back to Greenhouse</a>
+    </header>
+
+    <main>
+      <div class="hero">
+        <span class="eyebrow">Bloom · /blush Terms</span>
+        <h1>Terms &amp; Privacy</h1>
+        <p class="lead">Plain, honest rules for using the Bloom greenhouse and optional Discord profile vibe access inside <strong>/blush</strong>.</p>
+      </div>
+
+      <section class="card">
+        <h2>1. Voluntary Opt-In &amp; Instant Opt-Out</h2>
+        <p>Connecting your Discord account is <strong>100% optional</strong>. The Bloom greenhouse game works fully in your browser without connecting Discord.</p>
+        <ul>
+          <li>You may pause, edit, or <strong>remove your account instantly</strong> anytime inside <code>/panel</code>.</li>
+          <li>You may disconnect cloud save anytime from the Presence drawer in Bloom.</li>
+          <li>Nothing is ever applied to your profile secretly — you always control what is displayed.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>2. Access Tiers (Supporters &amp; Volunteers)</h2>
+        <p>Custom profile vibe access via <code>/panel</code> is invite-only and reserved for:</p>
+        <ul>
+          <li><strong>Server Boosters</strong> in <strong>/blush</strong> (while boost/role remains active).</li>
+          <li><strong>Supporters</strong> ($1/month community tier).</li>
+          <li><strong>Voluntary Community Ambassadors</strong> who choose to apply the official <strong>/blush</strong> community template on their own profile. Participation is strictly voluntary and can be ended anytime — ending it simply pauses the free ambassador perk.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>3. Content &amp; Platform Rules</h2>
+        <ul>
+          <li>You are responsible for any custom text, images, or links you set in <code>/panel</code>.</li>
+          <li>No spam, phishing, NSFW, impersonation, or unlawful content.</li>
+          <li>Bloom uses official Discord OAuth2 authorization — we <strong>never</strong> ask for your Discord password or user token.</li>
+          <li>Usage must comply with Discord's Terms of Service and Community Guidelines. Third-party accounts are never secretly overwritten or used as an ad network.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>4. Data &amp; Privacy</h2>
+        <p>When you connect your account, we store only what is needed to run your greenhouse cloud save and profile settings:</p>
+        <ul>
+          <li>Discord user ID, username, display name, and avatar URL.</li>
+          <li>Your saved Bloom greenhouse state and chosen <code>/panel</code> configuration.</li>
+          <li>OAuth authorization tokens issued strictly through Discord's official flow (stored server-side, never exposed in the browser).</li>
+        </ul>
+        <p style="margin-top:8px;">Removing your account in <code>/panel</code> immediately stops updates and deletes your connected account record.</p>
+      </section>
+
+      <section class="card">
+        <h2>5. Access Changes &amp; Removal</h2>
+        <p>Access automatically pauses if a required role/boost is removed or if a timed grant expires, and owners may revoke access for rule violations. Settings remain safe unless you remove the account.</p>
+      </section>
+    </main>
+
+    <footer>
+      <span>Updated for Bloom &amp; /blush</span>
+      <span><a href="/presence">Profile Vibe</a> · <a href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush</a></span>
+    </footer>
+  </div>
+</body>
+</html>
