@@ -121,7 +121,7 @@ class RPCBot(commands.Bot):
                 context="bloom · Reminder",
                 headline="Access expiring soon",
                 subtext="Less than 24 hours left on your /panel access.",
-                footer="Renew in /blush to keep your Rich Presence running 24/7",
+                footer="Renew in /blush to keep your profile vibe glowing",
                 compact=True,
             )
             await self._send_dm_view(uid, view)
@@ -134,8 +134,8 @@ class RPCBot(commands.Bot):
             view, _ = v2_card(
                 context="bloom · Access",
                 headline="Access expired",
-                subtext="Your Rich Presence worker(s) have been stopped.",
-                footer="Your settings are saved — renew in /blush to resume anytime",
+                subtext="Your custom profile vibe has been turned off.",
+                footer="Everything is saved — renew in /blush to turn it back on anytime",
                 compact=True,
             )
             await self._send_dm_view(uid, view)
@@ -149,8 +149,8 @@ class RPCBot(commands.Bot):
                 context="bloom · Suspended",
                 headline="Access suspended",
                 subtext="The required role was removed from your account.",
-                lines=["Your worker(s) have been paused and your config is saved."],
-                footer="Re-claim the role in /blush to resume automatically",
+                lines=["Your profile vibe is paused and your settings are saved."],
+                footer="Re-claim the role in /blush to bring it right back",
                 compact=True,
             )
             await self._send_dm_view(uid, view)
@@ -162,7 +162,7 @@ class RPCBot(commands.Bot):
             view, _ = v2_card(
                 context="bloom · Resumed",
                 headline="Access resumed",
-                subtext="Your required role is back — worker(s) are starting again.",
+                subtext="Your required role is back — your profile vibe is glowing again.",
                 compact=True,
             )
             await self._send_dm_view(uid, view)
@@ -190,13 +190,13 @@ class RPCBot(commands.Bot):
         log.info("Logged in as %s (%s)", self.user, self.user.id if self.user else "?")
         await self.change_presence(
             status=discord.Status.dnd,
-            activity=discord.CustomActivity(name="● booming 24/7"),
+            activity=discord.CustomActivity(name="● blooming softly"),
         )
 
     @tasks.loop(seconds=5)
     async def blink_status_loop(self) -> None:
         self._blink_on = not self._blink_on
-        label = "● booming 24/7" if self._blink_on else "○ booming 24/7"
+        label = "● blooming softly" if self._blink_on else "○ blooming softly"
         try:
             await self.change_presence(
                 status=discord.Status.dnd,

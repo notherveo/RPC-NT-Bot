@@ -29,9 +29,9 @@ def build_welcome_view(
     view, container = v2_card(
         context=context,
         headline=f"{emoji('gem')} Hey, I'm bloom",
-        subtext="A cozy daylight greenhouse game — with access-only Discord profile vibes.",
+        subtext="A cozy daylight greenhouse that keeps blooming even when Discord is closed.",
         lines=[
-            "Tend blooms at **bloom.theveo.wtf**. Members with access can also customize their Discord profile vibe from `/panel`.",
+            "Tend blooms at **bloom.theveo.wtf**. Members with access can also keep a custom vibe glowing on their profile from `/panel`.",
             mid(stat("Game", "bloom.theveo.wtf"), stat("Panel", "/panel"), stat("Access", "Invite-only")),
         ],
         thumbnail=thumbnail,
