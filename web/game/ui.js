@@ -240,13 +240,17 @@ export class BloomUI {
         break;
       }
 
+      case "cooldown":
+        this._spawnFloat(evt.index, `Damp · ${evt.remainingSec}s`);
+        break;
+
       case "tonic":
         sfx.bloom(sound);
         for (const idx of evt.indices) {
           this._bouncePlot(idx);
           this._spawnDroplets(idx, 8);
         }
-        this.showToast("Sunburst Tonic energized all growing plants!", true);
+        this.showToast("Sunburst Tonic nudged all growing plants (+20%)", true);
         break;
 
       case "order_swap":
@@ -418,7 +422,12 @@ export class BloomUI {
         progWrap.style.display = "none";
       } else {
         const isThirsty = plot.moisture < 0.4;
-        hintEl.textContent = isThirsty ? `Water ${f.name} (+30% care)` : `Mist ${f.name}`;
+        const cdLeft = this.engine.getMistCooldownLeft(idx);
+        hintEl.textContent = cdLeft > 0
+          ? `Damp · ${Math.ceil(cdLeft / 1000)}s`
+          : isThirsty
+            ? `Water ${f.name} (+30% care)`
+            : `Mist ${f.name}`;
         readyBadge.style.display = "none";
         thirstyDot.style.display = isThirsty ? "block" : "none";
         el.setAttribute("aria-label", `Planter ${idx + 1}, growing ${f.name}. Click to mist.`);
@@ -497,7 +506,8 @@ export class BloomUI {
   _renderShop(state) {
     const unlocked = getUnlockedPlots(state);
     const hasGrowing = state.plots.slice(0, unlocked).some((p) => p.flowerId && p.progress < 1);
-    const canTonic = hasGrowing && state.petals >= TONIC_COST;
+    const tonicCd = this.engine.getTonicCooldownLeft();
+    const canTonic = hasGrowing && tonicCd <= 0 && state.petals >= TONIC_COST;
     const canSwap = state.petals >= ORDER_SWAP_COST;
     const ownedStyles = state.ownedStyles || ["terracotta"];
 
@@ -552,8 +562,8 @@ export class BloomUI {
       <div class="upgrade-card">
         <div class="upgrade-info">
           <h3>Sunburst Tonic</h3>
-          <p>Instantly boosts every growing plant by +45% and adds care.</p>
-          <div class="upgrade-meta">${hasGrowing ? "Ready to pour" : "No growing plants"}</div>
+          <p>Gently boosts every growing plant by +20% and adds care.</p>
+          <div class="upgrade-meta">${tonicCd > 0 ? `Cooling (${Math.ceil(tonicCd / 1000)}s)` : hasGrowing ? "Ready to pour" : "No growing plants"}</div>
         </div>
         <button type="button" class="btn-buy" id="btnUseTonic" ${canTonic ? "" : "disabled"}>${TONIC_COST} petals</button>
       </div>

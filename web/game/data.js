@@ -8,11 +8,14 @@ export const MAX_PLOTS = 6;
 export const STARTING_UNLOCKED_PLOTS = 3;
 export const MAX_OFFLINE_SECONDS = 24 * 60 * 60; // 24 hours cap
 
+export const MIST_COOLDOWN_MS = 6000;   // 6s cooldown per pot (kills spam-tap exploit)
+export const TONIC_COOLDOWN_MS = 30000; // 30s cooldown between tonics
+
 export const RARITY_META = {
-  common:   { label: "Common",   color: "#6a8260", bg: "#eaf0e5", weight: 58 },
-  uncommon: { label: "Uncommon", color: "#7a6d93", bg: "#eeeaf4", weight: 28 },
-  rare:     { label: "Rare",     color: "#9f5f72", bg: "#f6e8ec", weight: 11 },
-  mythic:   { label: "Mythic",   color: "#52787e", bg: "#e4eff0", weight: 3  },
+  common:   { label: "Common",   color: "#6a8260", bg: "#eaf0e5", weight: 68 },
+  uncommon: { label: "Uncommon", color: "#7a6d93", bg: "#eeeaf4", weight: 23 },
+  rare:     { label: "Rare",     color: "#9f5f72", bg: "#f6e8ec", weight: 7.5 },
+  mythic:   { label: "Mythic",   color: "#52787e", bg: "#e4eff0", weight: 1.5 },
 };
 
 export const FLOWERS = [
@@ -21,8 +24,8 @@ export const FLOWERS = [
     name: "Chamomile",
     latin: "Matricaria recutita",
     rarity: "common",
-    petalValue: 8,
-    growSec: 26,
+    petalValue: 6,
+    growSec: 90,
     palette: { petal: "#fffaf0", shade: "#e6dcc8", center: "#d8a441", stem: "#5d7b4e", leaf: "#739160" },
     note: "Tiny sun-warmed daisies that smell faintly of orchard apples.",
   },
@@ -31,8 +34,8 @@ export const FLOWERS = [
     name: "White Clover",
     latin: "Trifolium repens",
     rarity: "common",
-    petalValue: 10,
-    growSec: 30,
+    petalValue: 9,
+    growSec: 120,
     palette: { petal: "#eef2e8", shade: "#cbd4be", center: "#9bb086", stem: "#4f6f46", leaf: "#668959" },
     note: "Soft trefoil leaves that fold quietly when the afternoon light fades.",
   },
@@ -41,8 +44,8 @@ export const FLOWERS = [
     name: "Marigold",
     latin: "Calendula officinalis",
     rarity: "common",
-    petalValue: 12,
-    growSec: 34,
+    petalValue: 13,
+    growSec: 150,
     palette: { petal: "#e9a15a", shade: "#c97a3a", center: "#8a4a24", stem: "#557249", leaf: "#6f8d5e" },
     note: "Bright apricot ruffles that keep the whole windowsill feeling sunny.",
   },
@@ -51,8 +54,8 @@ export const FLOWERS = [
     name: "Lavender",
     latin: "Lavandula angustifolia",
     rarity: "uncommon",
-    petalValue: 22,
-    growSec: 46,
+    petalValue: 26,
+    growSec: 240,
     palette: { petal: "#9d89ba", shade: "#7b6899", center: "#c4b4da", stem: "#5a7254", leaf: "#7a9372" },
     note: "Silver-green sprigs humming with sleepy afternoon warmth.",
   },
@@ -61,8 +64,8 @@ export const FLOWERS = [
     name: "Field Poppy",
     latin: "Papaver rhoeas",
     rarity: "uncommon",
-    petalValue: 26,
-    growSec: 52,
+    petalValue: 34,
+    growSec: 300,
     palette: { petal: "#d97762", shade: "#b35542", center: "#3f322a", stem: "#55734b", leaf: "#708e62" },
     note: "Paper-thin crimson cups that tremble at the lightest breeze.",
   },
@@ -71,8 +74,8 @@ export const FLOWERS = [
     name: "Bluebell",
     latin: "Hyacinthoides non-scripta",
     rarity: "rare",
-    petalValue: 48,
-    growSec: 68,
+    petalValue: 65,
+    growSec: 480,
     palette: { petal: "#7692c2", shade: "#536e9e", center: "#d4e0f2", stem: "#4c6d49", leaf: "#688961" },
     note: "Nodding lantern bells that glow softly in dappled morning shade.",
   },
@@ -81,8 +84,8 @@ export const FLOWERS = [
     name: "Velvet Orchid",
     latin: "Phalaenopsis rosea",
     rarity: "rare",
-    petalValue: 64,
-    growSec: 80,
+    petalValue: 95,
+    growSec: 660,
     palette: { petal: "#c47c94", shade: "#9c566e", center: "#e8c48d", stem: "#4b6946", leaf: "#5d7e57" },
     note: "Quietly regal blooms prized by collectors for their velvety blush.",
   },
@@ -91,8 +94,8 @@ export const FLOWERS = [
     name: "Moonbloom",
     latin: "Selenicereus alba",
     rarity: "mythic",
-    petalValue: 140,
-    growSec: 110,
+    petalValue: 240,
+    growSec: 1200,
     palette: { petal: "#e9f2f0", shade: "#a8c7c2", center: "#e6d8a2", stem: "#47665c", leaf: "#618477" },
     note: "A luminous conservatory rarity whose petals shimmer like pale glass.",
   },
@@ -100,68 +103,68 @@ export const FLOWERS = [
 
 export const FLOWER_BY_ID = Object.fromEntries(FLOWERS.map((f) => [f.id, f]));
 
-export const MYSTERY_SEED_COST = 5;
-export const TONIC_COST = 30;
-export const ORDER_SWAP_COST = 25;
+export const MYSTERY_SEED_COST = 8;
+export const TONIC_COST = 140;
+export const ORDER_SWAP_COST = 45;
 
 export const POT_STYLES = [
-  { id: "terracotta", name: "Terracotta",    cost: 0,   desc: "Classic warm kiln-fired clay." },
-  { id: "celadon",    name: "Celadon Glaze", cost: 180, desc: "Soft sage stoneware with glossy rim." },
-  { id: "brass",      name: "Antique Brass", cost: 420, desc: "Warm brushed brass conservatory pots." },
-  { id: "porcelain",  name: "Delft Porcelain", cost: 750, desc: "Heirloom ivory glazed ceramic with cobalt band." },
+  { id: "terracotta", name: "Terracotta",      cost: 0,    desc: "Classic warm kiln-fired clay." },
+  { id: "celadon",    name: "Celadon Glaze",   cost: 450,  desc: "Soft sage stoneware with glossy rim." },
+  { id: "brass",      name: "Antique Brass",   cost: 1200, desc: "Warm brushed brass conservatory pots." },
+  { id: "porcelain",  name: "Delft Porcelain", cost: 2500, desc: "Heirloom ivory glazed ceramic with cobalt band." },
 ];
 
 export function getSeedCost(seedId) {
   if (!seedId || seedId === "mystery") return MYSTERY_SEED_COST;
   const f = FLOWER_BY_ID[seedId];
   if (!f) return MYSTERY_SEED_COST;
-  return Math.max(2, Math.round(f.petalValue * 0.25));
+  return Math.max(2, Math.round(f.petalValue * 0.32));
 }
 
 export const UPGRADES = [
   {
     id: "can",
     name: "Copper Watering Can",
-    description: "Each mist boosts plant growth further.",
+    description: "Each gentle mist adds a bit more growth.",
     maxLevel: 8,
-    baseCost: 25,
-    costMult: 1.9,
-    effectLabel: (lvl) => `+${(22 + lvl * 10)}% growth per mist`,
+    baseCost: 45,
+    costMult: 2.35,
+    effectLabel: (lvl) => `+${(5 + lvl)}% growth per mist`,
   },
   {
     id: "lamp",
     name: "Full-Spectrum Glasshouse",
     description: "Cleaner panes & soft warmth speed up passive growth.",
     maxLevel: 8,
-    baseCost: 40,
-    costMult: 1.95,
-    effectLabel: (lvl) => `${(1 + lvl * 0.22).toFixed(2)}× passive growth`,
+    baseCost: 75,
+    costMult: 2.45,
+    effectLabel: (lvl) => `${(1 + lvl * 0.14).toFixed(2)}× passive growth`,
   },
   {
     id: "mister",
     name: "Brass Auto-Mister",
     description: "Gently mists every growing pot on a timer.",
     maxLevel: 6,
-    baseCost: 75,
-    costMult: 2.15,
-    effectLabel: (lvl) => (lvl === 0 ? "Not installed" : `Every ${Math.max(3, 14 - lvl * 2)}s`),
+    baseCost: 160,
+    costMult: 2.6,
+    effectLabel: (lvl) => (lvl === 0 ? "Not installed" : `Every ${Math.max(10, 24 - lvl * 2)}s`),
   },
   {
     id: "spores",
     name: "Heirloom Seed Mix",
     description: "Raises the chance of discovering rare & mythic flowers.",
     maxLevel: 7,
-    baseCost: 60,
-    costMult: 2.05,
-    effectLabel: (lvl) => `+${lvl * 18}% rare luck`,
+    baseCost: 120,
+    costMult: 2.5,
+    effectLabel: (lvl) => `+${lvl * 12}% rare luck`,
   },
   {
     id: "planter",
     name: "Terracotta Planter",
     description: "Opens another sunlit spot on the potting bench.",
     maxLevel: MAX_PLOTS - STARTING_UNLOCKED_PLOTS,
-    baseCost: 50,
-    costMult: 2.5,
+    baseCost: 110,
+    costMult: 2.9,
     effectLabel: (lvl) => `${STARTING_UNLOCKED_PLOTS + lvl} / ${MAX_PLOTS} pots`,
   },
 ];
@@ -194,8 +197,8 @@ export const ACHIEVEMENTS = [
   {
     id: "petal_keeper",
     title: "Petal Keeper",
-    desc: "Collect 250 total petals.",
-    check: (s) => s.stats.totalPetals >= 250,
+    desc: "Collect 1,000 total petals.",
+    check: (s) => s.stats.totalPetals >= 1000,
   },
   {
     id: "botanist",
@@ -288,7 +291,7 @@ export function generateOrder(state) {
   for (const [fid, qty] of Object.entries(reqs)) {
     baseSum += (FLOWER_BY_ID[fid]?.petalValue || 10) * qty;
   }
-  const bonus = Math.max(18, Math.round(baseSum * 0.85));
+  const bonus = Math.max(12, Math.round(baseSum * 0.45));
 
   return {
     id: `ord_${Date.now()}_${Math.floor(Math.random() * 999)}`,
@@ -313,17 +316,17 @@ export function upgradeCost(upgrade, currentLevel) {
 }
 
 export function getGrowRateMultiplier(state) {
-  return 1 + (state.upgrades.lamp || 0) * 0.22;
+  return 1 + (state.upgrades.lamp || 0) * 0.14;
 }
 
 export function getMistBoost(state) {
-  return 0.22 + (state.upgrades.can || 0) * 0.1;
+  return 0.05 + (state.upgrades.can || 0) * 0.01;
 }
 
 export function getAutoMistIntervalSec(state) {
   const lvl = state.upgrades.mister || 0;
   if (lvl <= 0) return null;
-  return Math.max(4, 14 - lvl * 2);
+  return Math.max(10, 24 - lvl * 2);
 }
 
 export function getUnlockedPlots(state) {

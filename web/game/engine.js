@@ -6,8 +6,10 @@
 import {
   ACHIEVEMENTS,
   FLOWER_BY_ID,
+  MIST_COOLDOWN_MS,
   ORDER_SWAP_COST,
   POT_STYLES,
+  TONIC_COOLDOWN_MS,
   TONIC_COST,
   generateOrder,
   getAutoMistIntervalSec,
@@ -30,6 +32,17 @@ export class BloomEngine {
     this._lastTick = Date.now();
     this._autoMistAcc = 0;
     this._saveAcc = 0;
+    this._lastMistAt = {}; // plotIndex -> timestamp ms
+    this._lastTonicAt = 0;
+  }
+
+  getMistCooldownLeft(index) {
+    const last = this._lastMistAt[index] || 0;
+    return Math.max(0, MIST_COOLDOWN_MS - (Date.now() - last));
+  }
+
+  getTonicCooldownLeft() {
+    return Math.max(0, TONIC_COOLDOWN_MS - (Date.now() - this._lastTonicAt));
   }
 
   start() {
@@ -92,7 +105,7 @@ export class BloomEngine {
           const flower = FLOWER_BY_ID[plot.flowerId];
           if (!flower) continue;
           const wasBloom = plot.progress >= 1;
-          plot.progress = Math.min(1, plot.progress + 0.14);
+          plot.progress = Math.min(1, plot.progress + 0.04);
           plot.moisture = 1;
           misted.push(i);
           dirty = true;
@@ -135,9 +148,8 @@ export class BloomEngine {
       let cost = getSeedCost(preferred || "mystery");
       let freeFallback = false;
       if (this.state.petals < cost) {
-        // Never soft-lock a player: if they can't afford a chosen packet,
-        // tuck in a free mystery sprout (or notify if they picked a pricey seed).
-        preferred = null;
+        // Never soft-lock: free fallback always gives a humble Chamomile starter sprout
+        preferred = "chamomile";
         cost = 0;
         freeFallback = true;
       } else {
@@ -173,8 +185,14 @@ export class BloomEngine {
     const flower = FLOWER_BY_ID[plot.flowerId];
     if (!flower) return;
 
-    // 2. Growing -> mist (adds tender care toward Happy Bloom +30% bonus!)
+    // 2. Growing -> gentle mist (enforces cooldown so spam-clicking can't print petals)
     if (plot.progress < 1) {
+      const cdLeft = this.getMistCooldownLeft(index);
+      if (cdLeft > 0) {
+        this.onEvent({ type: "cooldown", index, remainingSec: Math.ceil(cdLeft / 1000) });
+        return;
+      }
+      this._lastMistAt[index] = Date.now();
       const boost = getMistBoost(this.state);
       const wasThirsty = plot.moisture < 0.4;
       plot.progress = Math.min(1, plot.progress + boost);
@@ -261,6 +279,7 @@ export class BloomEngine {
 
   useSunburstTonic() {
     if (this.state.petals < TONIC_COST) return false;
+    if (this.getTonicCooldownLeft() > 0) return false;
     const unlocked = getUnlockedPlots(this.state);
     const targets = [];
     for (let i = 0; i < unlocked; i++) {
@@ -271,12 +290,13 @@ export class BloomEngine {
     }
     if (targets.length === 0) return false;
 
+    this._lastTonicAt = Date.now();
     this.state.petals -= TONIC_COST;
     for (const idx of targets) {
       const plot = this.state.plots[idx];
       const flower = FLOWER_BY_ID[plot.flowerId];
       if (!flower) continue;
-      plot.progress = Math.min(1, plot.progress + 0.45);
+      plot.progress = Math.min(1, plot.progress + 0.2);
       plot.moisture = 1;
       plot.care = (plot.care || 0) + 1;
       if (plot.progress >= 1) {
