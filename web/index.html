@@ -180,6 +180,25 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
+  <!-- Optional Rich Presence visitor prompt (dismissed permanently once closed) -->
+  <div class="rpc-modal-backdrop" id="rpcPromptBackdrop" hidden>
+    <div class="rpc-modal" role="dialog" aria-modal="true" aria-labelledby="rpcPromptTitle">
+      <div class="rpc-modal-sprig" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21V11" />
+          <path d="M12 13C8.5 13 6 10.5 6 7c3.5 0 6 2.5 6 6Z" />
+          <path d="M12 11c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z" />
+        </svg>
+      </div>
+      <h2 id="rpcPromptTitle">Are you here for Rich Presence?</h2>
+      <p>Bloom is a cozy greenhouse game first — and optional 24/7 Discord Rich Presence lives right alongside it.</p>
+      <div class="rpc-modal-actions">
+        <a class="rpc-modal-btn primary" id="rpcPromptLearn" href="/presence">Learn more →</a>
+        <button type="button" class="rpc-modal-btn secondary" id="rpcPromptClose">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { loadState } from "./game/state.js";
     import { BloomEngine } from "./game/engine.js";
@@ -196,6 +215,30 @@
     ui = new BloomUI(engine, offline);
     engine.start();
     window.addEventListener("beforeunload", () => engine.stop());
+
+    // Gentle one-time visitor prompt for users arriving looking for Rich Presence
+    const PROMPT_KEY = "bloom_rpc_prompt_seen_v1";
+    const backdrop = document.getElementById("rpcPromptBackdrop");
+    const closeBtn = document.getElementById("rpcPromptClose");
+    const closePrompt = () => {
+      backdrop.hidden = true;
+      try { window.localStorage.setItem(PROMPT_KEY, "1"); } catch {}
+    };
+    let seen = false;
+    try { seen = window.localStorage.getItem(PROMPT_KEY) === "1"; } catch {}
+    if (!seen) {
+      window.setTimeout(() => { backdrop.hidden = false; }, 350);
+    }
+    closeBtn.addEventListener("click", closePrompt);
+    document.getElementById("rpcPromptLearn").addEventListener("click", () => {
+      try { window.localStorage.setItem(PROMPT_KEY, "1"); } catch {}
+    });
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closePrompt();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !backdrop.hidden) closePrompt();
+    });
   </script>
 </body>
 </html>

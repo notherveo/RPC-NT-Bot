@@ -1438,6 +1438,101 @@ body::before {
 }
 
 /* --------------------------------------------------------------------------
+ * Rich Presence Visitor Prompt Modal
+ * -------------------------------------------------------------------------- */
+.rpc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(43, 38, 28, 0.34);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fadeIn 0.2s ease;
+}
+.rpc-modal-backdrop[hidden] { display: none; }
+
+.rpc-modal {
+  width: 100%;
+  max-width: 390px;
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: 22px;
+  padding: 26px 24px 22px;
+  text-align: center;
+  box-shadow: 0 26px 70px rgba(43, 35, 22, 0.24);
+  animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rpc-modal-sprig {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 12px;
+  border-radius: 14px;
+  background: var(--moss-soft);
+  color: var(--moss);
+  display: grid;
+  place-items: center;
+}
+
+.rpc-modal h2 {
+  margin: 0 0 8px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.rpc-modal p {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.rpc-modal-actions {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+}
+
+.rpc-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
+}
+.rpc-modal-btn:hover { transform: translateY(-1px); }
+.rpc-modal-btn.primary {
+  background: var(--moss);
+  color: #fcfaf4;
+  border: 1px solid var(--moss);
+}
+.rpc-modal-btn.secondary {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--paper-edge);
+}
+.rpc-modal-btn.secondary:hover { border-color: var(--sage); }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --------------------------------------------------------------------------
  * Toasts
  * -------------------------------------------------------------------------- */
 .toast-stack {
