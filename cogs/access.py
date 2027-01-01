@@ -52,7 +52,7 @@ class AccessCog(commands.Cog):
             return False
         return True
 
-    @app_commands.command(name="access", description="Grant timed access to /link and /panel (owner only).")
+    @app_commands.command(name="access", description="Grant timed access to /panel (owner only).")
     @app_commands.describe(
         user="Discord user to grant access",
         time="Duration: e.g. 30m, 12h, 7d, 30d, 4w, or perm",

@@ -1,4 +1,8 @@
-"""User commands: /play, /link, /accounts, /panel (blush Components V2 + instant defer)."""
+"""User commands: /play, /panel (blush Components V2 + instant defer).
+
+Redundant /link and /accounts commands were removed — connecting, switching,
+and adding alt accounts all live right inside /panel.
+"""
 
 from __future__ import annotations
 
@@ -90,115 +94,41 @@ class AccountsCog(commands.Cog):
         container.add_item(row)
         await interaction.followup.send(view=view, ephemeral=True)
 
-    @app_commands.command(name="link", description="Link a Discord account using OAuth2 (no password or user token).")
-    @app_commands.describe(label="Optional nickname for this account inside /panel (e.g. Main, Alt)")
-    async def link(self, interaction: discord.Interaction, label: str | None = None) -> None:
-        await interaction.response.defer(ephemeral=True)
-        allowed, grant = await self._ensure_access(interaction)
-        if not allowed:
-            return
-
-        if grant is None and interaction.user.id in self.bot.settings.owner_ids:
+    async def _build_connect_url(self, user_id: int, grant: dict | None, *, label: str = "") -> tuple[str | None, str | None]:
+        """Create a 10-minute PKCE OAuth2 URL if user is below max_accounts."""
+        if grant is None and user_id in self.bot.settings.owner_ids:
             grant = await self.bot.db.upsert_access_grant(
-                discord_user_id=interaction.user.id,
-                granted_by=interaction.user.id,
+                discord_user_id=user_id,
+                granted_by=user_id,
                 expires_at=None,
                 max_accounts=25,
                 note="Auto-created owner grant",
             )
-
-        accounts = await self.bot.db.list_user_accounts(interaction.user.id)
+        accounts = await self.bot.db.list_user_accounts(user_id)
         max_accounts = int(grant["max_accounts"]) if grant else self.bot.settings.default_max_accounts
         if len(accounts) >= max_accounts:
-            await interaction.followup.send(
-                view=v2_error(
-                    "Account limit reached",
-                    hint=f"You have {len(accounts)}/{max_accounts} linked accounts.",
-                    footer="Unlink one inside /panel to add another",
-                ),
-                ephemeral=True,
-            )
-            return
+            return None, f"You have {len(accounts)}/{max_accounts} linked accounts. Remove one in /panel first."
 
         verifier, challenge = make_pkce()
         state = make_state()
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-
         await self.bot.db.create_oauth_state(
             state=state,
-            owner_user_id=interaction.user.id,
+            owner_user_id=user_id,
             code_verifier=verifier,
-            account_label=(label or "").strip()[:40],
+            account_label=label.strip()[:40],
             redirect_uri=self.bot.settings.oauth_redirect_uri,
             client_id=self.bot.settings.client_id,
             expires_at=expires_at,
         )
-
-        auth_url = build_authorize_url(
+        url = build_authorize_url(
             client_id=self.bot.settings.client_id,
             redirect_uri=self.bot.settings.oauth_redirect_uri,
             scopes=self.bot.settings.oauth_scopes,
             state=state,
             code_challenge=challenge,
         )
-
-        view, container = v2_card(
-            context=f"{interaction.user.name} · Link",
-            headline=f"{emoji('gem')} Authorize account",
-            subtext="Official OAuth2 PKCE · no password or user token.",
-            lines=[
-                mid(
-                    stat("Accounts", f"{len(accounts)}/{max_accounts}"),
-                    stat("Expires", f"<t:{int(expires_at.timestamp())}:R>"),
-                )
-            ],
-            thumbnail=interaction.user.display_avatar.url,
-            footer="One-time link · run /panel after authorizing",
-            compact=True,
-        )
-        row = discord.ui.ActionRow()
-        row.add_item(discord.ui.Button(label="Authorize with Discord", style=discord.ButtonStyle.link, url=auth_url))
-        container.add_item(row)
-        await interaction.followup.send(view=view, ephemeral=True)
-
-    @app_commands.command(name="accounts", description="List your linked Discord accounts and their status.")
-    async def accounts(self, interaction: discord.Interaction) -> None:
-        await interaction.response.defer(ephemeral=True)
-        allowed, grant = await self._ensure_access(interaction)
-        if not allowed:
-            return
-        accts = await self.bot.db.list_user_accounts(interaction.user.id)
-        if not accts:
-            view, _ = v2_card(
-                context=f"{interaction.user.name} · Accounts",
-                headline="No accounts linked",
-                subtext="Run /link to add your first account.",
-                compact=True,
-            )
-            await interaction.followup.send(view=view, ephemeral=True)
-            return
-
-        lines = []
-        for a in accts:
-            aid = str(a["id"])
-            running = self.bot.workers.is_running(aid)
-            enabled = bool(a.get("enabled", False))
-            dot = emoji("dot_on") if (enabled and running) else emoji("dot_off")
-            label = a.get("label") or a.get("global_name") or a.get("username") or aid[:8]
-            handle = f"@{a.get('username')}" if a.get("username") else a.get("target_user_id", "")
-            status = a.get("online_status") or "default"
-            lines.append(mid(f"{dot} **{label}**", handle, stat("Status", status)))
-
-        limit = grant["max_accounts"] if grant else "∞"
-        view, _ = v2_card(
-            context=f"{interaction.user.name} · Accounts",
-            headline=f"{len(accts)}/{limit} linked",
-            lines=lines,
-            thumbnail=interaction.user.display_avatar.url,
-            footer="Open /panel to edit or toggle any account",
-            compact=True,
-        )
-        await interaction.followup.send(view=view, ephemeral=True)
+        return url, None
 
     @app_commands.command(name="panel", description="Open your Bloom profile & status panel.")
     async def panel(self, interaction: discord.Interaction) -> None:
@@ -208,36 +138,13 @@ class AccountsCog(commands.Cog):
             return
         accts = await self.bot.db.list_user_accounts(interaction.user.id)
 
-        # One-command onboarding: if no account is linked yet, build a 1-click Connect URL right inside /panel
         connect_url: str | None = None
         if not accts:
-            if grant is None and interaction.user.id in self.bot.settings.owner_ids:
-                grant = await self.bot.db.upsert_access_grant(
-                    discord_user_id=interaction.user.id,
-                    granted_by=interaction.user.id,
-                    expires_at=None,
-                    max_accounts=25,
-                    note="Auto-created owner grant",
-                )
-            verifier, challenge = make_pkce()
-            state = make_state()
-            expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-            await self.bot.db.create_oauth_state(
-                state=state,
-                owner_user_id=interaction.user.id,
-                code_verifier=verifier,
-                account_label="",
-                redirect_uri=self.bot.settings.oauth_redirect_uri,
-                client_id=self.bot.settings.client_id,
-                expires_at=expires_at,
-            )
-            connect_url = build_authorize_url(
-                client_id=self.bot.settings.client_id,
-                redirect_uri=self.bot.settings.oauth_redirect_uri,
-                scopes=self.bot.settings.oauth_scopes,
-                state=state,
-                code_challenge=challenge,
-            )
+            connect_url, _ = await self._build_connect_url(interaction.user.id, grant)
+
+        async def add_account_cb(uid: int) -> tuple[str | None, str | None]:
+            g = await self.bot.db.get_access_grant(uid)
+            return await self._build_connect_url(uid, g)
 
         view = PanelView(
             owner_id=interaction.user.id,
@@ -247,6 +154,7 @@ class AccountsCog(commands.Cog):
             grant=grant,
             is_owner=interaction.user.id in self.bot.settings.owner_ids,
             connect_url=connect_url,
+            add_account_cb=add_account_cb,
         )
         await interaction.followup.send(view=view, ephemeral=True)
 

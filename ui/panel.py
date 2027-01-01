@@ -234,6 +234,7 @@ class PanelView(discord.ui.LayoutView):
         is_owner: bool,
         selected_id: str | None = None,
         connect_url: str | None = None,
+        add_account_cb=None,
     ) -> None:
         super().__init__(timeout=600.0)
         self.owner_id = owner_id
@@ -244,6 +245,7 @@ class PanelView(discord.ui.LayoutView):
         self.is_owner = is_owner
         self.selected_id = selected_id or (str(accounts[0]["id"]) if accounts else None)
         self.connect_url = connect_url
+        self.add_account_cb = add_account_cb
         self.screen = "home"  # home | status | more | presets
         self.rebuild()
 
@@ -364,7 +366,7 @@ class PanelView(discord.ui.LayoutView):
                 f"{mid(stat('Image', img_txt), stat('Buttons', len(btns)), stat('Timer', timer_txt))}\n"
                 f"Pick anything below to change it."
             )
-            footer = "Use /link anytime to add another account"
+            footer = "Add another account or customize details below"
         elif self.screen == "presets":
             head = f"-# {handle} · Templates\n### {emoji('gift')} Quick Templates\n-# Pick one to apply right away."
             body = "\n".join(f"**{p['label']}** — {p['description']}" for p in PRESETS.values())
@@ -416,11 +418,10 @@ class PanelView(discord.ui.LayoutView):
 
             row2 = discord.ui.ActionRow()
             row2.add_item(self._btn("Back", discord.ButtonStyle.secondary, self._go("home")))
+            if self.add_account_cb is not None:
+                row2.add_item(self._btn("Add Account", discord.ButtonStyle.secondary, self._on_add_account))
             row2.add_item(self._btn("Refresh", discord.ButtonStyle.secondary, self._on_refresh))
             row2.add_item(self._btn("Remove", discord.ButtonStyle.danger, self._on_unlink))
-            row2.add_item(
-                discord.ui.Button(label="Play Bloom", style=discord.ButtonStyle.link, url="https://bloom.theveo.wtf/")
-            )
             container.add_item(row2)
         elif self.screen == "presets":
             preset_opts = [
@@ -559,6 +560,30 @@ class PanelView(discord.ui.LayoutView):
         if not acct:
             return
         await interaction.response.send_modal(ExtrasModal(self, acct.get("presence") or {}))
+
+    async def _on_add_account(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self.add_account_cb is None:
+            return
+        url, err = await self.add_account_cb(self.owner_id)
+        if err or not url:
+            await interaction.followup.send(
+                view=v2_error("Cannot add account", hint=err or "Try again shortly."),
+                ephemeral=True,
+            )
+            return
+        view = discord.ui.LayoutView(timeout=600.0)
+        container = discord.ui.Container(accent_color=INVISIBLE_COLOR)
+        container.add_item(
+            discord.ui.TextDisplay(
+                f"-# bloom · Add Account\n### {emoji('gem')} Connect another Discord account\n-# Link expires in 10 minutes · no password or token needed."
+            )
+        )
+        row = discord.ui.ActionRow()
+        row.add_item(discord.ui.Button(label="Connect Discord", style=discord.ButtonStyle.link, url=url))
+        container.add_item(row)
+        view.add_item(container)
+        await interaction.followup.send(view=view, ephemeral=True)
 
     async def _on_refresh(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
