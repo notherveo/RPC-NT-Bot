@@ -50,13 +50,18 @@ create table if not exists public.linked_accounts (
   presence        jsonb not null default '{
     "activity_type": "playing",
     "status_display_type": "details",
-    "details": "Using RPC-NT",
-    "state": "24/7 Cloud Presence",
+    "name": "Bloom",
+    "details": "Tending the greenhouse",
+    "state": "bloom.theveo.wtf",
+    "state_url": "https://bloom.theveo.wtf",
     "large_image": "",
-    "large_text": "",
+    "large_text": "Bloom — Daylight Greenhouse",
     "small_image": "",
     "small_text": "",
-    "buttons": [],
+    "buttons": [
+      { "label": "Play Bloom", "url": "https://bloom.theveo.wtf/" },
+      { "label": "Join /blush", "url": "https://discord.gg/bJwEeK4wuZ" }
+    ],
     "elapsed": true
   }'::jsonb,
   created_at      timestamptz not null default now(),

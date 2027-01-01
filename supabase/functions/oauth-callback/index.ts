@@ -236,6 +236,23 @@ Deno.serve(async (req: Request) => {
       scope: String(tokenJson.scope ?? "openid sdk.social_layer_presence"),
       token_expires_at: tokenExpiresAt,
       enabled: true,
+      presence: {
+        activity_type: "playing",
+        status_display_type: "details",
+        name: "Bloom",
+        details: "Tending the greenhouse",
+        state: "bloom.theveo.wtf",
+        state_url: "https://bloom.theveo.wtf",
+        large_image: "",
+        large_text: "Bloom — Daylight Greenhouse",
+        small_image: "",
+        small_text: "",
+        buttons: [
+          { label: "Play Bloom", url: "https://bloom.theveo.wtf/" },
+          { label: "Join /blush", url: "https://discord.gg/bJwEeK4wuZ" },
+        ],
+        elapsed: true,
+      },
     });
 
     if (insErr) {
