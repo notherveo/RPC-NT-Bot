@@ -232,6 +232,83 @@
     }
     .discord-btn:hover { background: #44474e; }
 
+    /* Compact interactive "Try it" editor inside preview card */
+    .try-controls {
+      margin-top: 14px;
+      padding-top: 13px;
+      border-top: 1px solid var(--edge);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .try-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .type-pills {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--bg-soft);
+      border: 1px solid var(--edge);
+      gap: 2px;
+    }
+    .type-pills button {
+      border: 0;
+      background: transparent;
+      color: var(--soft);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .type-pills button.active {
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(61, 49, 32, 0.08);
+    }
+    .shuffle-btn {
+      border: 1px solid var(--edge);
+      background: var(--bg);
+      color: var(--moss-deep);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .shuffle-btn:hover { border-color: var(--moss); }
+    .try-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .try-inputs input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--edge);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+    .try-inputs input:focus {
+      outline: none;
+      border-color: var(--moss);
+    }
+    .try-hint {
+      font-size: 11.5px;
+      color: var(--dim);
+      text-align: center;
+      margin-top: 2px;
+    }
+
     /* Clean feature grid */
     .features {
       display: grid;
@@ -333,15 +410,15 @@
           </div>
         </div>
 
-        <div class="preview-card" aria-label="Discord presence preview">
-          <div class="preview-label">Sample Presence</div>
+        <div class="preview-card" aria-label="Interactive Discord presence preview">
+          <div class="preview-label">Try it live — write your own vibe</div>
           <div class="discord-box">
-            <div class="discord-head">Playing Bloom</div>
+            <div class="discord-head" id="previewHead">Playing Bloom</div>
             <div class="discord-row">
-              <div class="discord-art">b.</div>
-              <div>
-                <div class="discord-title">Bouquet for Mina</div>
-                <div class="discord-sub">Cottage Florist · 5/8 · Sunlit</div>
+              <div class="discord-art" id="previewArt">b.</div>
+              <div style="min-width:0;">
+                <div class="discord-title" id="previewTitle">Bouquet for Mina</div>
+                <div class="discord-sub" id="previewSub">Cottage Florist · Sunlit</div>
                 <div class="discord-time" id="previewTimer">02:14 elapsed</div>
               </div>
             </div>
@@ -349,6 +426,22 @@
               <a class="discord-btn" href="/">Play Bloom</a>
               <a class="discord-btn" href="https://discord.gg/bJwEeK4wuZ" target="_blank" rel="noreferrer">Join /blush</a>
             </div>
+          </div>
+
+          <div class="try-controls">
+            <div class="try-row">
+              <div class="type-pills" role="tablist" aria-label="Activity type">
+                <button type="button" class="active" data-type="Playing" data-app="Bloom">Playing</button>
+                <button type="button" data-type="Listening to" data-app="/blush">Listening</button>
+                <button type="button" data-type="Watching" data-app="Rain">Watching</button>
+              </div>
+              <button type="button" class="shuffle-btn" id="shuffleVibe">Shuffle idea</button>
+            </div>
+            <div class="try-inputs">
+              <input id="inputLine1" type="text" maxlength="48" value="Bouquet for Mina" aria-label="First status line" placeholder="Write line 1..." />
+              <input id="inputLine2" type="text" maxlength="48" value="Cottage Florist · Sunlit" aria-label="Second status line" placeholder="Write line 2..." />
+            </div>
+            <div class="try-hint">Type anything — your live presence updates the same way inside <strong>/panel</strong>.</div>
           </div>
         </div>
       </section>
@@ -393,6 +486,47 @@
       const s = String(sec % 60).padStart(2, "0");
       timer.textContent = `${m}:${s} elapsed`;
     }, 1000);
+
+    const headEl = document.getElementById("previewHead");
+    const titleEl = document.getElementById("previewTitle");
+    const subEl = document.getElementById("previewSub");
+    const line1 = document.getElementById("inputLine1");
+    const line2 = document.getElementById("inputLine2");
+    const typeButtons = Array.from(document.querySelectorAll(".type-pills button"));
+
+    const IDEAS = [
+      { type: "Playing", app: "Bloom", l1: "Bouquet for Mina", l2: "Cottage Florist · Sunlit" },
+      { type: "Listening to", app: "/blush", l1: "Your cozy corner to unwind", l2: "warm tea & soft rain" },
+      { type: "Watching", app: "Rain", l1: "Quiet evening drizzle", l2: "resting offline for a bit" },
+      { type: "Playing", app: "Bloom", l1: "Watering the Moonbloom", l2: "golden hour greenhouse" },
+    ];
+    let ideaIdx = 0;
+
+    function setType(type, app) {
+      typeButtons.forEach((b) => b.classList.toggle("active", b.dataset.type === type));
+      headEl.textContent = `${type} ${app}`;
+    }
+
+    typeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => setType(btn.dataset.type, btn.dataset.app));
+    });
+
+    line1.addEventListener("input", () => {
+      titleEl.textContent = line1.value.trim() || "Write anything cozy";
+    });
+    line2.addEventListener("input", () => {
+      subEl.textContent = line2.value.trim() || "bloom.theveo.wtf";
+    });
+
+    document.getElementById("shuffleVibe").addEventListener("click", () => {
+      ideaIdx = (ideaIdx + 1) % IDEAS.length;
+      const idea = IDEAS[ideaIdx];
+      setType(idea.type, idea.app);
+      line1.value = idea.l1;
+      line2.value = idea.l2;
+      titleEl.textContent = idea.l1;
+      subEl.textContent = idea.l2;
+    });
   </script>
 </body>
 </html>
