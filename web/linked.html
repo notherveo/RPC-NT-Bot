@@ -157,15 +157,22 @@
       </div>
     </div>
     <div class="actions">
-      <a class="btn" href="https://bloom.theveo.wtf/">Open Bloom Greenhouse →</a>
+      <a class="btn" id="openBloomBtn" href="https://bloom.theveo.wtf/">Open Bloom Greenhouse →</a>
     </div>
-    <div class="foot">You can close this tab and return to Discord.</div>
+    <div class="foot" id="footNote">You can close this tab and return to Discord.</div>
   </main>
 
   <script>
+    const SYNC_ENDPOINT = "https://msjttzxjhkscvjvgztge.supabase.co/functions/v1/bloom-sync";
+    const SESSION_KEY = "bloom_session_v1";
+    const PROMPT_KEY = "bloom_rpc_prompt_seen_v1";
+
     const q = new URLSearchParams(location.search);
     const ok = (q.get("status") || "ok") === "ok";
     const statusEl = document.getElementById("status");
+    const openBtn = document.getElementById("openBloomBtn");
+    const footNote = document.getElementById("footNote");
+
     if (!ok) {
       statusEl.textContent = "Error";
       statusEl.classList.add("err");
@@ -184,6 +191,35 @@
         img.src = avatar;
         img.style.display = "block";
       }
+    }
+
+    // Automatically claim the Bloom magic link so opening the greenhouse is already signed in!
+    const linkToken = q.get("link");
+    if (ok && linkToken) {
+      // Strip one-time token from address bar immediately
+      q.delete("link");
+      history.replaceState({}, "", location.pathname + (q.toString() ? "?" + q.toString() : ""));
+      openBtn.href = `https://bloom.theveo.wtf/?link=${encodeURIComponent(linkToken)}`;
+
+      fetch(SYNC_ENDPOINT, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "claim", token: linkToken }),
+      })
+        .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+        .then(({ ok: claimed, d }) => {
+          if (claimed && d.sessionToken) {
+            try {
+              localStorage.setItem(SESSION_KEY, d.sessionToken);
+              localStorage.setItem(PROMPT_KEY, "1");
+            } catch {}
+            openBtn.href = "https://bloom.theveo.wtf/";
+            footNote.textContent = "Discord & Bloom greenhouse are synced — open Bloom or return to /panel.";
+          }
+        })
+        .catch(() => {
+          // Keep ?link= on button as seamless fallback
+        });
     }
   </script>
 </body>

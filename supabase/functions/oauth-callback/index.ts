@@ -13,12 +13,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const TOKEN_URL = "https://discord.com/api/v10/oauth2/token";
 const ME_URL = "https://discord.com/api/v10/users/@me";
 
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function randomHexToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function respond(
   ok: boolean,
   title: string,
   subtitle: string,
   detail?: string,
   userMeta?: { name?: string; handle?: string; avatar?: string },
+  gameLinkToken?: string,
 ): Response {
   const redirectBase = Deno.env.get("SUCCESS_REDIRECT_URL")?.trim();
   if (redirectBase) {
@@ -30,6 +47,7 @@ function respond(
     if (userMeta?.name) dest.searchParams.set("name", userMeta.name);
     if (userMeta?.handle) dest.searchParams.set("handle", userMeta.handle);
     if (userMeta?.avatar) dest.searchParams.set("avatar", userMeta.avatar);
+    if (gameLinkToken) dest.searchParams.set("link", gameLinkToken);
     return Response.redirect(dest.toString(), 302);
   }
 
@@ -225,11 +243,34 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // 5) Automatically create a one-time Bloom game link so linked.html signs them in seamlessly!
+  // Safe no-op if supabase/game_schema.sql hasn't been executed yet.
+  let gameLinkToken = "";
+  try {
+    const rawToken = randomHexToken();
+    const tokenHash = await sha256Hex(rawToken);
+    const linkExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    const { error: linkErr } = await supabase.from("game_magic_links").insert({
+      token_hash: tokenHash,
+      discord_user_id: stateRow.owner_user_id,
+      username: String(meJson.username ?? ""),
+      display_name: displayName,
+      avatar_url: avatar,
+      expires_at: linkExpires,
+    });
+    if (!linkErr) {
+      gameLinkToken = rawToken;
+    }
+  } catch {
+    // Ignore so Discord account linking never fails
+  }
+
   return respond(
     true,
-    "Account linked",
-    "Your Rich Presence worker starts automatically in a few seconds. Run /panel in Discord to customize it.",
+    "All connected",
+    "Your Discord account and Bloom greenhouse are now linked. Open Bloom below or return to /panel in Discord.",
     `${displayName} (@${meJson.username})`,
     { name: displayName, handle: String(meJson.username ?? ""), avatar },
+    gameLinkToken || undefined,
   );
 });
