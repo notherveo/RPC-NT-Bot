@@ -72,7 +72,7 @@ def build_ticket_view(
             f"Owners: {' '.join(owner_mentions) or 'Not configured'}",
         ],
         thumbnail=user.display_avatar.url,
-        footer="Use /access @user time to grant access · tap Close Ticket when done",
+        footer="Review Terms before activating · /access @user time to grant · Close Ticket when done",
         compact=True,
         timeout=None,
     )
@@ -82,6 +82,13 @@ def build_ticket_view(
             label="Close Ticket",
             style=discord.ButtonStyle.danger,
             custom_id="bloom:close_ticket",
+        )
+    )
+    row.add_item(
+        discord.ui.Button(
+            label="Terms",
+            style=discord.ButtonStyle.link,
+            url="https://bloom.theveo.wtf/terms",
         )
     )
     container.add_item(row)
