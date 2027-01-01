@@ -1,0 +1,1345 @@
+/* Bloom — Daylight Greenhouse
+ * Warm ivory paper, muted moss greens, editorial serif typography,
+ * soft sunlight & organic motion.
+ */
+
+:root {
+  --bg: #f6f1e6;
+  --bg-soft: #efe8d8;
+  --paper: #fcfaf3;
+  --paper-edge: #dfd6c3;
+  --ink: #2b2923;
+  --ink-soft: #5c574a;
+  --ink-dim: #8b8473;
+  --moss: #4d6b47;
+  --moss-deep: #374f32;
+  --moss-soft: #e6ede2;
+  --sage: #8da583;
+  --terra: #b87152;
+  --terra-soft: #f5e6de;
+  --honey: #c9923f;
+  --honey-soft: #f8eed9;
+  --wood-top: #d6b892;
+  --wood-front: #b58f65;
+  --wood-shade: #8d6b47;
+  --shadow-soft: 0 18px 46px rgba(61, 50, 34, 0.09);
+  --shadow-card: 0 4px 18px rgba(61, 50, 34, 0.06);
+
+  /* Mood-driven sky & sunbeam tokens (default: sunlit) */
+  --sky-top: #d9e8e3;
+  --sky-mid: #edf1e5;
+  --sky-bot: #f6f0dc;
+  --beam-color: rgba(255, 248, 222, 0.58);
+  --mote-color: rgba(235, 198, 120, 0.65);
+  --lamp-glow: rgba(250, 214, 126, 0.45);
+}
+
+[data-mood="morning"] {
+  --bg: #f3f2eb;
+  --sky-top: #cfe1e9;
+  --sky-mid: #e6eef0;
+  --sky-bot: #f4f2e8;
+  --beam-color: rgba(235, 247, 255, 0.55);
+  --mote-color: rgba(200, 224, 232, 0.72);
+}
+
+[data-mood="golden"] {
+  --bg: #f6ede0;
+  --sky-top: #e8cfa8;
+  --sky-mid: #f3dfc0;
+  --sky-bot: #f7ead1;
+  --beam-color: rgba(255, 224, 162, 0.52);
+  --mote-color: rgba(232, 168, 86, 0.68);
+}
+
+[data-mood="dusk"] {
+  --bg: #eae7e1;
+  --sky-top: #8f9ead;
+  --sky-mid: #c5bcc3;
+  --sky-bot: #dfd6ca;
+  --beam-color: rgba(218, 222, 238, 0.24);
+  --mote-color: rgba(242, 226, 178, 0.62);
+  --lamp-glow: rgba(255, 212, 122, 0.68);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.8s ease;
+}
+
+/* Subtle paper fiber texture */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.32;
+  background-image:
+    radial-gradient(rgba(82, 68, 46, 0.08) 0.7px, transparent 0.7px),
+    radial-gradient(rgba(82, 68, 46, 0.05) 0.7px, transparent 0.7px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* --------------------------------------------------------------------------
+ * Top Editorial Navigation Bar
+ * -------------------------------------------------------------------------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--paper-edge);
+  flex-wrap: wrap;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.brand-mark svg {
+  color: var(--moss);
+}
+
+.brand-tag {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  padding-left: 10px;
+  border-left: 1px solid var(--paper-edge);
+}
+
+.topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.petal-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  box-shadow: var(--shadow-card);
+  font-variant-numeric: tabular-nums;
+}
+
+.petal-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 70% 30% 70% 30%;
+  background: linear-gradient(135deg, #e8a47c, #c9755a);
+  transform: rotate(-12deg);
+}
+
+.petal-value {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.petal-label {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.mood-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-edge);
+  background: rgba(252, 250, 243, 0.72);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.mood-pill:hover {
+  border-color: var(--sage);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(61, 50, 34, 0.04);
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.nav-btn:hover {
+  border-color: var(--sage);
+  transform: translateY(-1px);
+}
+
+.nav-btn.icon-only {
+  padding: 8px 10px;
+  color: var(--ink-soft);
+}
+
+.nav-btn.active {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: #fcfaf3;
+}
+
+.nav-badge {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--terra);
+  margin-left: 2px;
+}
+
+/* --------------------------------------------------------------------------
+ * Welcome-back Banner
+ * -------------------------------------------------------------------------- */
+.away-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: var(--moss-soft);
+  border: 1px solid #c9d7c2;
+  color: var(--moss-deep);
+  font-size: 13.5px;
+  animation: slideDown 0.35s ease;
+}
+
+.away-banner button {
+  border: 0;
+  background: transparent;
+  color: var(--moss-deep);
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.away-banner button:hover { background: rgba(77, 107, 71, 0.12); }
+
+/* --------------------------------------------------------------------------
+ * Main Greenhouse Conservatory Stage
+ * -------------------------------------------------------------------------- */
+.greenhouse-stage {
+  position: relative;
+  flex: 1;
+  min-height: 490px;
+  border-radius: 26px;
+  border: 1px solid #d5ccb8;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 46%, var(--sky-bot) 100%);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: background 0.85s ease;
+}
+
+/* Arched conservatory window mullions */
+.window-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.window-arch {
+  position: absolute;
+  top: 22px;
+  bottom: 108px;
+  left: 5%;
+  right: 5%;
+  border: 2px solid rgba(255, 252, 244, 0.75);
+  border-bottom: 0;
+  border-radius: 180px 180px 0 0;
+  box-shadow: inset 0 0 0 6px rgba(214, 206, 188, 0.35);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.window-pane {
+  border-right: 1.5px solid rgba(255, 252, 244, 0.65);
+  position: relative;
+}
+.window-pane:last-child { border-right: 0; }
+.window-pane::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 1.5px;
+  background: rgba(255, 252, 244, 0.6);
+}
+
+/* Soft diagonal daylight sunbeams */
+.sunbeams {
+  position: absolute;
+  inset: -40px;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 16%,
+      var(--beam-color) 28%,
+      transparent 40%,
+      transparent 52%,
+      var(--beam-color) 62%,
+      transparent 74%
+    );
+  opacity: 0.9;
+  transition: background 0.8s ease;
+}
+
+/* Floating golden dust motes */
+.motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.mote {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--mote-color);
+  animation: drift var(--dur, 12s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  opacity: 0.75;
+}
+
+/* Hanging conservatory lamp (reflects lamp upgrade) */
+.hanging-lamp {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0.35;
+  transition: opacity 0.5s ease;
+}
+.hanging-lamp.lit { opacity: 1; }
+
+.lamp-cord {
+  width: 1.5px;
+  height: 36px;
+  background: #6c604f;
+}
+
+.lamp-shade {
+  width: 34px;
+  height: 15px;
+  background: linear-gradient(180deg, #b8945e, #8d6d41);
+  border-radius: 18px 18px 4px 4px;
+  position: relative;
+}
+
+.lamp-bulb {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 7px;
+  border-radius: 0 0 8px 8px;
+  background: #fff6dc;
+  opacity: 0;
+}
+.hanging-lamp.lit .lamp-bulb {
+  opacity: 1;
+  box-shadow: 0 0 28px 14px var(--lamp-glow);
+}
+
+/* Subtle header caption inside greenhouse */
+.stage-header {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 26px 32px 0;
+  gap: 12px;
+}
+
+.stage-whisper {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 18px;
+  font-weight: 400;
+  font-style: italic;
+  color: rgba(43, 41, 35, 0.72);
+  max-width: 420px;
+  line-height: 1.35;
+}
+
+.stage-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--ink-soft);
+  background: rgba(252, 250, 243, 0.65);
+  border: 1px solid rgba(223, 214, 195, 0.85);
+  padding: 6px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Background conservatory greenery silhouettes */
+.bg-leaves {
+  position: absolute;
+  bottom: 112px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.24;
+}
+.bg-leaves.left { left: -12px; }
+.bg-leaves.right { right: -12px; transform: scaleX(-1); }
+
+/* --------------------------------------------------------------------------
+ * Potting Bench & Terracotta Planter Grid
+ * -------------------------------------------------------------------------- */
+.bench-wrap {
+  position: relative;
+  z-index: 6;
+  margin-top: auto;
+  padding: 0 28px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pots-row {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  align-items: end;
+  padding: 0 8px;
+  margin-bottom: -14px;
+  z-index: 2;
+}
+
+.plot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 210px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.plot-card:focus-visible .pot-slot {
+  box-shadow: 0 0 0 3px var(--moss);
+  border-radius: 12px;
+}
+
+.plot-hint {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(61, 50, 34, 0.08);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 12;
+}
+
+.plot-card:hover .plot-hint,
+.plot-card:focus-visible .plot-hint,
+.plot-card.is-bloom .plot-hint {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.plot-card.is-bloom .plot-hint {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: #fcfaf3;
+}
+
+.pot-slot {
+  position: relative;
+  width: 100%;
+  max-width: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.18s ease;
+}
+
+.plot-card:hover .pot-slot { transform: translateY(-2px); }
+.plot-card:active .pot-slot { transform: translateY(1px) scale(0.97); }
+
+.plant-layer {
+  width: 124px;
+  height: 124px;
+  margin-bottom: -24px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.plant-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 94%;
+  animation: gentleSway 4.8s ease-in-out infinite;
+}
+
+.plot-card:nth-child(2n) .plant-svg { animation-delay: -1.4s; animation-duration: 5.4s; }
+.plot-card:nth-child(3n) .plant-svg { animation-delay: -2.7s; animation-duration: 4.5s; }
+
+.plot-card.is-bloom .plant-svg {
+  filter: drop-shadow(0 6px 12px rgba(77, 107, 71, 0.16));
+}
+
+.moon-glow {
+  filter: drop-shadow(0 0 10px rgba(182, 224, 218, 0.9));
+}
+
+.pot-svg {
+  width: 112px;
+  height: auto;
+  position: relative;
+  z-index: 3;
+  filter: drop-shadow(0 8px 10px rgba(66, 46, 26, 0.2));
+}
+
+.pot-svg.locked {
+  filter: none;
+  opacity: 0.8;
+}
+
+.plot-card.is-locked:hover .pot-svg.locked {
+  opacity: 1;
+}
+
+/* Tiny growth bar tucked subtly on bench below pot */
+.pot-progress {
+  position: relative;
+  z-index: 4;
+  width: 58px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(61, 48, 32, 0.14);
+  margin-top: 4px;
+  overflow: hidden;
+  opacity: 0.9;
+}
+.pot-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--moss);
+  transition: width 0.25s linear;
+}
+.pot-progress.ready .pot-progress-fill {
+  background: var(--honey);
+}
+
+.plot-card.bounce .pot-slot {
+  animation: potBounce 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Wooden potting bench plank */
+.bench-plank {
+  position: relative;
+  width: calc(100% + 56px);
+  margin: 0 -28px;
+  z-index: 1;
+}
+
+.bench-top {
+  height: 28px;
+  background: linear-gradient(180deg, #dfc5a0 0%, var(--wood-top) 68%, #c7a67d 100%);
+  border-top: 1px solid rgba(255, 248, 234, 0.72);
+  box-shadow: inset 0 6px 14px rgba(102, 74, 44, 0.12);
+}
+
+.bench-front {
+  height: 82px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(90, 62, 34, 0.045) 0 2px,
+      transparent 2px 38px
+    ),
+    linear-gradient(180deg, var(--wood-front) 0%, #9b7650 65%, var(--wood-shade) 100%);
+  border-top: 1px solid #8a6844;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  gap: 16px;
+}
+
+/* Seed tray resting on the wooden shelf */
+.seed-tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 2px;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.seed-tray::-webkit-scrollbar { display: none; }
+
+.seed-label {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(252, 248, 236, 0.85);
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.seed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(252, 248, 236, 0.34);
+  background: rgba(58, 42, 26, 0.24);
+  color: #fcf7eb;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s, border-color 0.16s, transform 0.16s;
+}
+
+.seed-chip:hover {
+  background: rgba(58, 42, 26, 0.38);
+  transform: translateY(-1px);
+}
+
+.seed-chip.active {
+  background: #fcfaf3;
+  border-color: #fcfaf3;
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(43, 30, 16, 0.2);
+}
+
+.seed-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(43, 41, 35, 0.18);
+  flex-shrink: 0;
+}
+
+.bench-meta {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: rgba(252, 248, 236, 0.85);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+ * Particle FX & Floating Labels
+ * -------------------------------------------------------------------------- */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+}
+
+.fx-float {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--moss-deep);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  animation: floatUp 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  white-space: nowrap;
+}
+
+.fx-drop {
+  position: absolute;
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: rgba(114, 168, 198, 0.82);
+  animation: dropBurst 0.65s ease-out forwards;
+}
+
+.fx-petal {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  border-radius: 70% 30% 70% 30%;
+  animation: petalBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* --------------------------------------------------------------------------
+ * Footer Strip (quiet & understated)
+ * -------------------------------------------------------------------------- */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 2px;
+  font-size: 12px;
+  color: var(--ink-dim);
+  flex-wrap: wrap;
+}
+
+.footer a {
+  color: var(--moss);
+  text-decoration: none;
+  font-weight: 500;
+}
+.footer a:hover { text-decoration: underline; }
+
+/* --------------------------------------------------------------------------
+ * Slide-Over Paper Drawers (Shop, Journal, Presence)
+ * -------------------------------------------------------------------------- */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(43, 38, 28, 0.28);
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drawer {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: min(420px, calc(100vw - 32px));
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(43, 35, 22, 0.22);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(calc(100% + 28px));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--paper-edge);
+}
+
+.drawer-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.drawer-sub {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.drawer-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--paper-edge);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.drawer-close:hover { color: var(--ink); border-color: var(--sage); }
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-label {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-top: 6px;
+}
+
+/* Shop upgrade rows */
+.upgrade-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--paper-edge);
+  background: var(--bg);
+}
+
+.upgrade-info h3 {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.upgrade-info p {
+  margin: 3px 0 6px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.upgrade-meta {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--moss);
+}
+
+.btn-buy {
+  flex-shrink: 0;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--moss);
+  background: var(--moss);
+  color: #fcfaf3;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.btn-buy:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+.btn-buy:disabled {
+  background: transparent;
+  border-color: var(--paper-edge);
+  color: var(--ink-dim);
+  cursor: not-allowed;
+}
+
+/* Journal flower cards */
+.journal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.journal-card {
+  border: 1px solid var(--paper-edge);
+  border-radius: 14px;
+  background: var(--bg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.journal-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.journal-thumb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.journal-name {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.journal-latin {
+  font-size: 10.5px;
+  font-style: italic;
+  color: var(--ink-dim);
+}
+
+.rarity-pill {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.journal-note {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.journal-count {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  margin-top: auto;
+}
+
+.ach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ach-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--paper-edge);
+  background: var(--bg);
+  opacity: 0.62;
+}
+.ach-item.done {
+  opacity: 1;
+  background: var(--moss-soft);
+  border-color: #c6d6bf;
+}
+
+.ach-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--paper-edge);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: transparent;
+  flex-shrink: 0;
+}
+.ach-item.done .ach-dot {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: #fcfaf3;
+}
+
+.ach-title { font-size: 13px; font-weight: 600; }
+.ach-desc { font-size: 11.5px; color: var(--ink-soft); }
+
+.danger-row {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--paper-edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn-reset {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #d9b8ad;
+  background: #f9eeea;
+  color: #8c4732;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-reset:hover { background: #f3dfd8; }
+
+/* --------------------------------------------------------------------------
+ * Presence Drawer (secondary, optional)
+ * -------------------------------------------------------------------------- */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--paper-edge);
+  background: var(--bg);
+}
+
+.toggle-label { font-size: 13.5px; font-weight: 600; }
+.toggle-desc { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+.switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #d3cbb9;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fcfaf3;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+  transition: transform 0.2s;
+}
+.switch input:checked + .switch-track { background: var(--moss); }
+.switch input:checked + .switch-track::after { transform: translateX(18px); }
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--bg-soft);
+  border: 1px solid var(--paper-edge);
+  gap: 4px;
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.segmented button.active {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(61, 50, 34, 0.08);
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field-group label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.field-group input,
+.field-group select {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--paper-edge);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+.field-group input:focus,
+.field-group select:focus {
+  outline: none;
+  border-color: var(--moss);
+}
+
+/* Discord-style preview inside the Presence drawer */
+.rpc-preview {
+  border-radius: 14px;
+  background: #232428;
+  color: #f2f3f5;
+  padding: 15px;
+  font-family: "Inter", sans-serif;
+}
+.rpc-preview-head {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #b5bac1;
+  margin-bottom: 10px;
+}
+.rpc-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rpc-preview-art {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4d6b47, #2f402d);
+  display: grid;
+  place-items: center;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 22px;
+  color: #f6f1e6;
+  flex-shrink: 0;
+}
+.rpc-preview-title { font-size: 13.5px; font-weight: 600; color: #fff; }
+.rpc-preview-sub { font-size: 12px; color: #c4c9d0; margin-top: 2px; }
+.rpc-preview-time { font-size: 11.5px; color: #7ec78c; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+.rpc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-outline:hover { border-color: var(--moss); }
+
+.info-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1px solid var(--paper-edge);
+}
+
+/* --------------------------------------------------------------------------
+ * Toasts
+ * -------------------------------------------------------------------------- */
+.toast-stack {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fcfaf3;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 12px 30px rgba(43, 38, 28, 0.25);
+  animation: toastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.toast.discovery {
+  background: var(--moss-deep);
+}
+
+/* --------------------------------------------------------------------------
+ * Keyframes
+ * -------------------------------------------------------------------------- */
+@keyframes gentleSway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.6deg); }
+}
+
+@keyframes potBounce {
+  0% { transform: scale(1, 1); }
+  35% { transform: scale(1.06, 0.94); }
+  70% { transform: scale(0.98, 1.03); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); opacity: 0.35; }
+  50% { transform: translate(18px, -28px); opacity: 0.85; }
+}
+
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.92); }
+  20% { opacity: 1; transform: translate(-50%, -65%) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -170%) scale(1); }
+}
+
+@keyframes dropBurst {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.5); }
+}
+
+@keyframes petalBurst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.55); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --------------------------------------------------------------------------
+ * Responsive
+ * -------------------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .app-shell { padding: 14px 14px 22px; }
+  .greenhouse-stage { min-height: 460px; }
+  .pots-row {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px 6px;
+    margin-bottom: -10px;
+  }
+  .plot-card { min-height: 158px; }
+  .plant-layer { width: 96px; height: 96px; margin-bottom: -20px; }
+  .pot-svg { width: 88px; }
+  .bench-front { flex-direction: column; align-items: flex-start; height: auto; padding: 12px 18px; }
+  .brand-tag { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plant-svg, .mote, .plot-card.bounce .pot-slot { animation: none !important; }
+}

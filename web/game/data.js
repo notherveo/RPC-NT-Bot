@@ -1,0 +1,256 @@
+/**
+ * Bloom — Daylight Greenhouse
+ * Botanical definitions, upgrades, milestones, and ambient moods.
+ */
+
+export const SAVE_KEY = "bloom_garden_v1";
+export const MAX_PLOTS = 6;
+export const STARTING_UNLOCKED_PLOTS = 3;
+export const MAX_OFFLINE_SECONDS = 24 * 60 * 60; // 24 hours cap
+
+export const RARITY_META = {
+  common:   { label: "Common",   color: "#6a8260", bg: "#eaf0e5", weight: 58 },
+  uncommon: { label: "Uncommon", color: "#7a6d93", bg: "#eeeaf4", weight: 28 },
+  rare:     { label: "Rare",     color: "#9f5f72", bg: "#f6e8ec", weight: 11 },
+  mythic:   { label: "Mythic",   color: "#52787e", bg: "#e4eff0", weight: 3  },
+};
+
+export const FLOWERS = [
+  {
+    id: "chamomile",
+    name: "Chamomile",
+    latin: "Matricaria recutita",
+    rarity: "common",
+    petalValue: 8,
+    growSec: 26,
+    palette: { petal: "#fffaf0", shade: "#e6dcc8", center: "#d8a441", stem: "#5d7b4e", leaf: "#739160" },
+    note: "Tiny sun-warmed daisies that smell faintly of orchard apples.",
+  },
+  {
+    id: "clover",
+    name: "White Clover",
+    latin: "Trifolium repens",
+    rarity: "common",
+    petalValue: 10,
+    growSec: 30,
+    palette: { petal: "#eef2e8", shade: "#cbd4be", center: "#9bb086", stem: "#4f6f46", leaf: "#668959" },
+    note: "Soft trefoil leaves that fold quietly when the afternoon light fades.",
+  },
+  {
+    id: "marigold",
+    name: "Marigold",
+    latin: "Calendula officinalis",
+    rarity: "common",
+    petalValue: 12,
+    growSec: 34,
+    palette: { petal: "#e9a15a", shade: "#c97a3a", center: "#8a4a24", stem: "#557249", leaf: "#6f8d5e" },
+    note: "Bright apricot ruffles that keep the whole windowsill feeling sunny.",
+  },
+  {
+    id: "lavender",
+    name: "Lavender",
+    latin: "Lavandula angustifolia",
+    rarity: "uncommon",
+    petalValue: 22,
+    growSec: 46,
+    palette: { petal: "#9d89ba", shade: "#7b6899", center: "#c4b4da", stem: "#5a7254", leaf: "#7a9372" },
+    note: "Silver-green sprigs humming with sleepy afternoon warmth.",
+  },
+  {
+    id: "poppy",
+    name: "Field Poppy",
+    latin: "Papaver rhoeas",
+    rarity: "uncommon",
+    petalValue: 26,
+    growSec: 52,
+    palette: { petal: "#d97762", shade: "#b35542", center: "#3f322a", stem: "#55734b", leaf: "#708e62" },
+    note: "Paper-thin crimson cups that tremble at the lightest breeze.",
+  },
+  {
+    id: "bluebell",
+    name: "Bluebell",
+    latin: "Hyacinthoides non-scripta",
+    rarity: "rare",
+    petalValue: 48,
+    growSec: 68,
+    palette: { petal: "#7692c2", shade: "#536e9e", center: "#d4e0f2", stem: "#4c6d49", leaf: "#688961" },
+    note: "Nodding lantern bells that glow softly in dappled morning shade.",
+  },
+  {
+    id: "orchid",
+    name: "Velvet Orchid",
+    latin: "Phalaenopsis rosea",
+    rarity: "rare",
+    petalValue: 64,
+    growSec: 80,
+    palette: { petal: "#c47c94", shade: "#9c566e", center: "#e8c48d", stem: "#4b6946", leaf: "#5d7e57" },
+    note: "Quietly regal blooms prized by collectors for their velvety blush.",
+  },
+  {
+    id: "moonbloom",
+    name: "Moonbloom",
+    latin: "Selenicereus alba",
+    rarity: "mythic",
+    petalValue: 140,
+    growSec: 110,
+    palette: { petal: "#e9f2f0", shade: "#a8c7c2", center: "#e6d8a2", stem: "#47665c", leaf: "#618477" },
+    note: "A luminous conservatory rarity whose petals shimmer like pale glass.",
+  },
+];
+
+export const FLOWER_BY_ID = Object.fromEntries(FLOWERS.map((f) => [f.id, f]));
+
+export const UPGRADES = [
+  {
+    id: "can",
+    name: "Copper Watering Can",
+    description: "Each mist boosts plant growth further.",
+    maxLevel: 6,
+    baseCost: 20,
+    costMult: 1.85,
+    effectLabel: (lvl) => `+${(22 + lvl * 10)}% growth per mist`,
+  },
+  {
+    id: "lamp",
+    name: "Full-Spectrum Glasshouse",
+    description: "Cleaner panes & soft warmth speed up passive growth.",
+    maxLevel: 6,
+    baseCost: 35,
+    costMult: 1.9,
+    effectLabel: (lvl) => `${(1 + lvl * 0.22).toFixed(2)}× passive growth`,
+  },
+  {
+    id: "mister",
+    name: "Brass Auto-Mister",
+    description: "Gently mists every growing pot on a timer.",
+    maxLevel: 5,
+    baseCost: 65,
+    costMult: 2.1,
+    effectLabel: (lvl) => (lvl === 0 ? "Locked" : `Every ${Math.max(4, 14 - lvl * 2)}s`),
+  },
+  {
+    id: "spores",
+    name: "Heirloom Seed Mix",
+    description: "Raises the chance of discovering rare & mythic flowers.",
+    maxLevel: 5,
+    baseCost: 55,
+    costMult: 2.0,
+    effectLabel: (lvl) => `+${lvl * 18}% rare luck`,
+  },
+  {
+    id: "planter",
+    name: "Terracotta Planter",
+    description: "Opens another sunlit spot on the potting bench.",
+    maxLevel: MAX_PLOTS - STARTING_UNLOCKED_PLOTS,
+    baseCost: 45,
+    costMult: 2.45,
+    effectLabel: (lvl) => `${STARTING_UNLOCKED_PLOTS + lvl} / ${MAX_PLOTS} pots`,
+  },
+];
+
+export const ACHIEVEMENTS = [
+  {
+    id: "first_plant",
+    title: "First Seed",
+    desc: "Tuck a seed into warm soil.",
+    check: (s) => s.stats.planted >= 1,
+  },
+  {
+    id: "gentle_hands",
+    title: "Gentle Hands",
+    desc: "Mist your plants 15 times.",
+    check: (s) => s.stats.mists >= 15,
+  },
+  {
+    id: "first_harvest",
+    title: "First Harvest",
+    desc: "Gather your first full bloom.",
+    check: (s) => s.stats.harvested >= 1,
+  },
+  {
+    id: "petal_keeper",
+    title: "Petal Keeper",
+    desc: "Collect 250 total petals.",
+    check: (s) => s.stats.totalPetals >= 250,
+  },
+  {
+    id: "botanist",
+    title: "Small Botanist",
+    desc: "Discover 4 distinct species.",
+    check: (s) => Object.keys(s.collection).length >= 4,
+  },
+  {
+    id: "rare_find",
+    title: "Rare Discovery",
+    desc: "Harvest a Rare or Mythic flower.",
+    check: (s) =>
+      Object.keys(s.collection).some((id) => {
+        const f = FLOWER_BY_ID[id];
+        return f && (f.rarity === "rare" || f.rarity === "mythic");
+      }),
+  },
+  {
+    id: "full_bench",
+    title: "Full Conservatory",
+    desc: "Unlock all 6 terracotta planters.",
+    check: (s) => s.upgrades.planter >= MAX_PLOTS - STARTING_UNLOCKED_PLOTS,
+  },
+  {
+    id: "moonlit",
+    title: "Moonlit Conservatory",
+    desc: "Discover the mythic Moonbloom.",
+    check: (s) => Boolean(s.collection.moonbloom),
+  },
+];
+
+export const MOODS = [
+  { id: "morning", label: "Morning Dew", short: "Morning" },
+  { id: "sunlit",  label: "Sunlit Noon", short: "Sunlit"  },
+  { id: "golden",  label: "Golden Hour", short: "Golden"  },
+  { id: "dusk",    label: "Quiet Dusk",  short: "Dusk"    },
+];
+
+export function upgradeCost(upgrade, currentLevel) {
+  return Math.round(upgrade.baseCost * Math.pow(upgrade.costMult, currentLevel));
+}
+
+export function getGrowRateMultiplier(state) {
+  return 1 + (state.upgrades.lamp || 0) * 0.22;
+}
+
+export function getMistBoost(state) {
+  return 0.22 + (state.upgrades.can || 0) * 0.1;
+}
+
+export function getAutoMistIntervalSec(state) {
+  const lvl = state.upgrades.mister || 0;
+  if (lvl <= 0) return null;
+  return Math.max(4, 14 - lvl * 2);
+}
+
+export function getUnlockedPlots(state) {
+  return Math.min(MAX_PLOTS, STARTING_UNLOCKED_PLOTS + (state.upgrades.planter || 0));
+}
+
+export function rollFlower(state, preferredId = null) {
+  if (preferredId && FLOWER_BY_ID[preferredId]) {
+    // Players can intentionally plant any discovered species,
+    // or use "mystery" for a weighted rare roll.
+    return FLOWER_BY_ID[preferredId];
+  }
+  const luck = (state.upgrades.spores || 0) * 0.18;
+  const weighted = FLOWERS.map((f) => {
+    let w = RARITY_META[f.rarity].weight;
+    if (f.rarity === "uncommon") w *= 1 + luck * 0.7;
+    if (f.rarity === "rare") w *= 1 + luck * 1.4;
+    if (f.rarity === "mythic") w *= 1 + luck * 2.2;
+    return { flower: f, weight: w };
+  });
+  const total = weighted.reduce((acc, item) => acc + item.weight, 0);
+  let r = Math.random() * total;
+  for (const item of weighted) {
+    r -= item.weight;
+    if (r <= 0) return item.flower;
+  }
+  return FLOWERS[0];
+}
