@@ -82,7 +82,7 @@ class AccountsCog(commands.Cog):
                 )
             ],
             thumbnail=interaction.user.display_avatar.url,
-            footer="One-time private link · manual edits in /panel always override game sync",
+            footer="One-time link · profile syncing requires active /blush access",
             compact=True,
         )
         row = discord.ui.ActionRow()
@@ -200,7 +200,7 @@ class AccountsCog(commands.Cog):
         )
         await interaction.followup.send(view=view, ephemeral=True)
 
-    @app_commands.command(name="panel", description="Open the interactive multi-account Rich Presence panel.")
+    @app_commands.command(name="panel", description="Open your Bloom profile & status panel.")
     async def panel(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
         allowed, grant = await self._ensure_access(interaction)

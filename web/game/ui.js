@@ -732,12 +732,11 @@ export class BloomUI {
       </div>
 
       <div class="rpc-actions">
-        <button type="button" class="btn-outline" id="copyPresenceBtn">Copy sanitized presence.json</button>
-        <a class="btn-outline" href="/presence">Learn about Bloom Presence →</a>
+        <a class="btn-outline" href="/presence">Try the vibe guide →</a>
       </div>
 
       <div class="info-note">
-        Bloom runs completely in your browser with no user tokens or secrets. Your petals grow 24/7, and your presence displays the coziness you want to share via <strong>/panel</strong> in <strong>/blush</strong>.
+        Bloom runs completely in your browser. Custom Discord profile vibes are <strong>access-only</strong> inside <strong>/blush</strong> — once granted, edit anytime in <strong>/panel</strong>.
       </div>
     `;
 
@@ -781,16 +780,18 @@ export class BloomUI {
       manualElapsed.addEventListener("change", (e) => this.engine.updateRpcConfig({ manualElapsed: e.target.checked }));
     }
 
-    document.getElementById("copyPresenceBtn").addEventListener("click", async () => {
-      const { payload } = getActivePresence(this.engine.state);
-      const text = JSON.stringify(payload, null, 2);
-      try {
-        await navigator.clipboard.writeText(text);
-        this.showToast("Copied presence.json");
-      } catch {
-        this.showToast("Copy blocked by browser");
-      }
-    });
+    const copyBtn = document.getElementById("copyPresenceBtn");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const { payload } = getActivePresence(this.engine.state);
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+          this.showToast("Copied vibe config");
+        } catch {
+          this.showToast("Copy blocked by browser");
+        }
+      });
+    }
 
     this._updatePresencePreview(state);
   }

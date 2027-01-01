@@ -29,10 +29,10 @@ def build_welcome_view(
     view, container = v2_card(
         context=context,
         headline=f"{emoji('gem')} Hey, I'm bloom",
-        subtext="A cozy daylight greenhouse game with optional 24/7 Discord presence.",
+        subtext="A cozy daylight greenhouse game — with access-only Discord profile vibes.",
         lines=[
-            "Tend blooms at **bloom.theveo.wtf**, and keep your custom presence live around the clock from `/panel`.",
-            mid(stat("Game", "bloom.theveo.wtf"), stat("Panel", "/panel"), stat("Auth", "OAuth2 PKCE")),
+            "Tend blooms at **bloom.theveo.wtf**. Members with access can also customize their Discord profile vibe from `/panel`.",
+            mid(stat("Game", "bloom.theveo.wtf"), stat("Panel", "/panel"), stat("Access", "Invite-only")),
         ],
         thumbnail=thumbnail,
         footer="Tap Ask Access to open a private ticket with the owners",
@@ -284,7 +284,7 @@ class WelcomeCog(commands.Cog):
             return
         await interaction.response.defer(ephemeral=True)
         await interaction.channel.send(
-            view=build_welcome_view(context="/blush · Free Cloud RPC")
+            view=build_welcome_view(context="/blush · Bloom")
         )
         await interaction.followup.send(
             view=v2_success("Welcome card posted"),
