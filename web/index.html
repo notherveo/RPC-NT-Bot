@@ -38,6 +38,10 @@
       </div>
 
       <nav class="topbar-actions" aria-label="Greenhouse tools">
+        <div class="player-chip" id="playerChip" style="display:none" title="Linked Discord account">
+          <img id="playerAvatar" alt="" />
+          <span id="playerName"></span>
+        </div>
         <button type="button" class="nav-btn" id="btnShop">Shop</button>
         <button type="button" class="nav-btn" id="btnJournal">Journal</button>
         <button type="button" class="nav-btn" id="btnPresence">
@@ -200,23 +204,74 @@
   </div>
 
   <script type="module">
-    import { loadState } from "./game/state.js";
+    import { loadState, saveState } from "./game/state.js";
     import { BloomEngine } from "./game/engine.js";
     import { BloomUI } from "./game/ui.js";
+    import { BloomCloud, pickNewerState } from "./game/cloud.js";
+    import { getActivePresence } from "./game/rpc.js";
 
     const { state, offline } = loadState();
     let ui = null;
+    let cloud = null;
+
+    const pushCloud = (nextState) => {
+      if (!cloud || !cloud.isLinked) return;
+      const { payload } = getActivePresence(nextState);
+      cloud.scheduleSave({
+        gameState: nextState,
+        syncRpc: Boolean(cloud.profile?.sync_rpc),
+        rpcSnapshot: payload,
+      });
+    };
 
     const engine = new BloomEngine(state, {
-      onChange: (next) => ui && ui.render(next),
+      onChange: (next) => {
+        if (ui) ui.render(next);
+        pushCloud(next);
+      },
       onEvent: (evt) => ui && ui.handleEvent(evt),
     });
 
-    ui = new BloomUI(engine, offline);
-    engine.start();
-    window.addEventListener("beforeunload", () => engine.stop());
+    cloud = new BloomCloud({
+      onProfile: (profile, claimedNow) => {
+        if (!ui) return;
+        ui.setCloudProfile(profile);
+        if (claimedNow && profile) {
+          ui.showToast(`Linked as ${profile.display_name || profile.username}`, true);
+        }
+      },
+      onError: (msg) => ui && ui.showToast(msg),
+    });
 
-    // Gentle one-time visitor prompt for users arriving looking for Rich Presence
+    ui = new BloomUI(engine, offline, cloud);
+    engine.start();
+
+    cloud.init().then(({ linked, profile }) => {
+      if (linked && profile) {
+        const chosen = pickNewerState(engine.state, profile.game_state);
+        if (chosen !== engine.state) {
+          // Merge safely by keeping RPC local prefs and adopting richer cloud progress
+          const merged = { ...chosen, rpc: { ...engine.state.rpc, enabled: Boolean(profile.sync_rpc) } };
+          engine.replaceState(merged);
+          saveState(merged);
+          ui.showToast("Loaded your cloud greenhouse");
+        } else {
+          pushCloud(engine.state);
+        }
+        ui.setCloudProfile(profile);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      engine.stop();
+      cloud.flush();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") cloud.flush();
+    });
+
+    // Gentle one-time visitor prompt (skipped automatically when arriving via Discord /play)
+    const hasLinkParam = new URLSearchParams(window.location.search).has("link");
     const PROMPT_KEY = "bloom_rpc_prompt_seen_v1";
     const backdrop = document.getElementById("rpcPromptBackdrop");
     const closeBtn = document.getElementById("rpcPromptClose");
@@ -226,7 +281,7 @@
     };
     let seen = false;
     try { seen = window.localStorage.getItem(PROMPT_KEY) === "1"; } catch {}
-    if (!seen) {
+    if (!seen && !hasLinkParam) {
       window.setTimeout(() => { backdrop.hidden = false; }, 350);
     }
     closeBtn.addEventListener("click", closePrompt);

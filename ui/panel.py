@@ -478,6 +478,11 @@ class PanelView(discord.ui.LayoutView):
             else:
                 presence[k] = v
         await self.db.update_account(str(acct["id"]), {"presence": presence})
+        # Manual edits in /panel always take priority over live Bloom game sync
+        try:
+            await self.db.set_game_sync_rpc(self.owner_id, False)
+        except Exception:
+            pass
         await self._reload()
         await self._render(interaction)
 
@@ -495,6 +500,10 @@ class PanelView(discord.ui.LayoutView):
         if not preset:
             return
         await self.db.update_account(str(acct["id"]), {"presence": preset["presence"]})
+        try:
+            await self.db.set_game_sync_rpc(self.owner_id, False)
+        except Exception:
+            pass
         self.screen = "home"
         await self._reload()
         await self._render(interaction)

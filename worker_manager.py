@@ -375,6 +375,13 @@ class WorkerManager:
             active_owners.add(owner_id)
 
         accounts = await self.db.list_all_accounts()
+        # Optional Bloom game sync overlay (safe no-op if game_profiles table doesn't exist yet)
+        game_sync: dict[str, dict[str, Any]] = {}
+        try:
+            game_sync = await self.db.list_game_profiles_syncing()
+        except Exception:
+            game_sync = {}
+
         desired_ids: set[str] = set()
 
         for account in accounts:
@@ -382,6 +389,19 @@ class WorkerManager:
             owner_id = str(account["owner_user_id"])
             enabled = bool(account.get("enabled", False))
             has_access = owner_id in active_owners
+
+            # Overlay live Bloom greenhouse snapshot when user opted into sync_rpc
+            gp = game_sync.get(owner_id)
+            if gp and isinstance(gp.get("rpc_snapshot"), dict) and gp["rpc_snapshot"]:
+                snap = gp["rpc_snapshot"]
+                merged = dict(account.get("presence") or {})
+                merged["name"] = snap.get("name") or "Bloom"
+                merged["activity_type"] = snap.get("activity_type") or "playing"
+                if snap.get("details"):
+                    merged["details"] = snap["details"]
+                if snap.get("state"):
+                    merged["state"] = snap["state"]
+                account = {**account, "presence": merged}
 
             if not enabled or not has_access or not account.get("access_token"):
                 if account_id in self.workers:

@@ -219,6 +219,10 @@ class RPCBot(commands.Bot):
             self._cleanup_counter += 1
             if self._cleanup_counter % 60 == 0:
                 await self.db.cleanup_expired_states()
+                try:
+                    await self.db.cleanup_expired_game_links()
+                except Exception:
+                    pass
         except Exception as exc:
             log.warning("Worker reconcile loop error: %s", exc)
 

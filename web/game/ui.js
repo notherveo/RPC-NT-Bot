@@ -41,9 +41,11 @@ function formatTimer(sec) {
 }
 
 export class BloomUI {
-  constructor(engine, offlineSummary) {
+  constructor(engine, offlineSummary, cloud = null) {
     this.engine = engine;
     this.offlineSummary = offlineSummary;
+    this.cloud = cloud;
+    this.cloudProfile = null;
     this.activeDrawer = null; // null | "shop" | "journal" | "presence"
     this.sessionStartedAt = Date.now();
     this._timerHandle = null;
@@ -54,6 +56,27 @@ export class BloomUI {
     this._bindGlobalEvents();
     this.render(this.engine.state);
     this._startPresenceTimer();
+  }
+
+  setCloudProfile(profile) {
+    this.cloudProfile = profile || null;
+    if (this.elPlayerChip) {
+      if (this.cloudProfile) {
+        this.elPlayerChip.style.display = "inline-flex";
+        this.elPlayerName.textContent = this.cloudProfile.display_name || this.cloudProfile.username || "Player";
+        if (this.cloudProfile.avatar_url && this.cloudProfile.avatar_url.startsWith("https://")) {
+          this.elPlayerAvatar.src = this.cloudProfile.avatar_url;
+          this.elPlayerAvatar.style.display = "block";
+        } else {
+          this.elPlayerAvatar.style.display = "none";
+        }
+      } else {
+        this.elPlayerChip.style.display = "none";
+      }
+    }
+    if (this.activeDrawer === "presence") {
+      this._renderPresence(this.engine.state);
+    }
   }
 
   _cacheElements() {
@@ -75,6 +98,9 @@ export class BloomUI {
     this.elToastStack = document.getElementById("toastStack");
     this.elBackdrop = document.getElementById("drawerBackdrop");
     this.elPresenceDot = document.getElementById("presenceDot");
+    this.elPlayerChip = document.getElementById("playerChip");
+    this.elPlayerAvatar = document.getElementById("playerAvatar");
+    this.elPlayerName = document.getElementById("playerName");
 
     this.drawers = {
       shop: document.getElementById("drawerShop"),
@@ -628,14 +654,33 @@ export class BloomUI {
 
   _renderPresence(state) {
     const rpc = state.rpc;
+    const p = this.cloudProfile;
+    const syncActive = p ? Boolean(p.sync_rpc) : Boolean(rpc.enabled);
+    const linkedHtml = p
+      ? `<div class="linked-card">
+          <div class="linked-meta">
+            ${p.avatar_url && p.avatar_url.startsWith("https://") ? `<img src="${this._escapeAttr(p.avatar_url)}" alt="" />` : ""}
+            <div style="min-width:0;">
+              <div class="linked-name">${this._escapeAttr(p.display_name || p.username)}</div>
+              <div class="linked-sub">Cloud save active · @${this._escapeAttr(p.username)}</div>
+            </div>
+          </div>
+          <button type="button" class="btn-unlink" id="cloudLogoutBtn">Unlink</button>
+        </div>`
+      : `<div class="info-note">
+          <strong>Want cloud save + Discord sync?</strong> Run <strong>/play</strong> inside <strong>/blush</strong> for a 1-click link. No password or token needed.
+        </div>`;
+
     this.elPresenceBody.innerHTML = `
+      ${linkedHtml}
+
       <div class="toggle-row">
         <div>
-          <div class="toggle-label">Presence Integration</div>
-          <div class="toggle-desc">Optional. Bloom works 100% without it.</div>
+          <div class="toggle-label">${p ? "Sync Bloom vibe to Discord" : "Presence Preview"}</div>
+          <div class="toggle-desc">${p ? "Paused automatically if you edit manually in /panel." : "Optional. Bloom works 100% without it."}</div>
         </div>
         <label class="switch">
-          <input type="checkbox" id="rpcEnabledToggle" aria-label="Enable Presence Integration" ${rpc.enabled ? "checked" : ""} />
+          <input type="checkbox" id="rpcEnabledToggle" aria-label="Enable Presence Sync" ${syncActive ? "checked" : ""} />
           <span class="switch-track"></span>
         </label>
       </div>
@@ -696,8 +741,24 @@ export class BloomUI {
       </div>
     `;
 
-    document.getElementById("rpcEnabledToggle").addEventListener("change", (e) => {
-      this.engine.updateRpcConfig({ enabled: e.target.checked });
+    const logoutBtn = document.getElementById("cloudLogoutBtn");
+    if (logoutBtn && this.cloud) {
+      logoutBtn.addEventListener("click", async () => {
+        await this.cloud.logout();
+        this.showToast("Disconnected from Discord cloud save");
+      });
+    }
+
+    document.getElementById("rpcEnabledToggle").addEventListener("change", async (e) => {
+      const checked = e.target.checked;
+      this.engine.updateRpcConfig({ enabled: checked });
+      if (this.cloud && this.cloud.isLinked) {
+        const { payload } = getActivePresence(this.engine.state);
+        const ok = await this.cloud.setSyncRpc(checked, payload, this.engine.state);
+        if (ok) {
+          this.showToast(checked ? "Syncing Bloom vibe to Discord!" : "Discord sync paused — /panel manual mode");
+        }
+      }
     });
 
     this.elPresenceBody.querySelectorAll("[data-rpc-mode]").forEach((btn) => {

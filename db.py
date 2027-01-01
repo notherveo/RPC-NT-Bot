@@ -210,3 +210,52 @@ class SupabaseDB:
                 "owner_user_id": f"eq.{owner_user_id}",
             },
         )
+
+    # ------------------------------------------------------------------
+    # Bloom game cloud sync (optional — gracefully ignored until SQL runs)
+    # ------------------------------------------------------------------
+    async def create_game_magic_link(
+        self,
+        *,
+        token_hash: str,
+        discord_user_id: int,
+        username: str,
+        display_name: str,
+        avatar_url: str,
+        expires_at: datetime,
+    ) -> None:
+        await self._req(
+            "POST",
+            "game_magic_links",
+            json_body={
+                "token_hash": token_hash,
+                "discord_user_id": str(discord_user_id),
+                "username": username,
+                "display_name": display_name,
+                "avatar_url": avatar_url,
+                "expires_at": expires_at.isoformat(),
+            },
+        )
+
+    async def list_game_profiles_syncing(self) -> dict[str, dict[str, Any]]:
+        rows = await self._req(
+            "GET",
+            "game_profiles",
+            params={
+                "select": "discord_user_id,sync_rpc,rpc_snapshot",
+                "sync_rpc": "eq.true",
+            },
+        )
+        return {str(r["discord_user_id"]): r for r in (rows or [])}
+
+    async def set_game_sync_rpc(self, discord_user_id: int | str, enabled: bool) -> None:
+        await self._req(
+            "PATCH",
+            "game_profiles",
+            params={"discord_user_id": f"eq.{discord_user_id}"},
+            json_body={"sync_rpc": bool(enabled)},
+        )
+
+    async def cleanup_expired_game_links(self) -> None:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        await self._req("DELETE", "game_magic_links", params={"expires_at": f"lt.{now_iso}"})
