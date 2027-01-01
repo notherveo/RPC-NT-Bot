@@ -70,7 +70,7 @@ html, body {
   min-height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition: background-color 0.8s ease;
@@ -127,10 +127,10 @@ body::before {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 27px;
-  font-weight: 500;
-  letter-spacing: -0.025em;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   color: var(--ink);
   line-height: 1;
 }
@@ -175,9 +175,9 @@ body::before {
 }
 
 .petal-value {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: "Bricolage Grotesque", sans-serif;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
   line-height: 1;
 }
@@ -440,35 +440,125 @@ body::before {
   box-shadow: 0 0 34px 18px var(--lamp-glow);
 }
 
-/* Stage prompt & subtle species counter */
+/* Stage prompt, rank, & cozy pinned village bouquet order */
 .stage-header {
   position: relative;
   z-index: 5;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 24px 30px 0;
-  gap: 12px;
+  padding: 24px 28px 0;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.stage-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .stage-whisper {
   margin: 0;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 19px;
-  font-weight: 400;
-  font-style: italic;
-  color: rgba(44, 41, 34, 0.78);
-  max-width: 420px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: rgba(44, 41, 34, 0.86);
+  max-width: 390px;
+  line-height: 1.25;
+}
+
+.rank-line {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--moss-deep);
+  opacity: 0.88;
+}
+
+.stage-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.order-note {
+  max-width: 268px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(252, 250, 244, 0.92);
+  border: 1px solid #d9ceb8;
+  box-shadow: 0 8px 22px rgba(61, 49, 32, 0.08);
+  transform: rotate(0.8deg);
+  transition: transform 0.2s ease;
+}
+.order-note:hover { transform: rotate(0deg) translateY(-1px); }
+
+.order-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+
+.order-who {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.order-reward {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--moss-deep);
+  background: var(--moss-soft);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.order-reason {
+  font-size: 11.5px;
+  color: var(--ink-soft);
   line-height: 1.3;
+  margin-bottom: 7px;
+}
+
+.order-needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.order-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--paper-edge);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.order-chip.done {
+  background: var(--moss-soft);
+  border-color: #b7ceb0;
+  color: var(--moss-deep);
+  text-decoration: line-through;
 }
 
 .stage-stats {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink-soft);
-  background: rgba(252, 250, 244, 0.72);
+  background: rgba(252, 250, 244, 0.78);
   border: 1px solid rgba(223, 213, 194, 0.9);
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -542,15 +632,35 @@ body::before {
   background: var(--paper);
   border: 1px solid #d5c7ad;
   color: var(--moss-deep);
-  font-family: "Fraunces", Georgia, serif;
+  font-family: "Bricolage Grotesque", sans-serif;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   box-shadow: 0 6px 14px rgba(58, 46, 30, 0.12);
   pointer-events: none;
   z-index: 10;
   animation: gentleBob 2.6s ease-in-out infinite;
+}
+.ready-badge.happy {
+  background: #fdf2d4;
+  border-color: #dec079;
+  color: #7c5819;
+}
+
+.thirsty-dot {
+  position: absolute;
+  top: 66px;
+  right: 22%;
+  width: 11px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: rgba(98, 160, 198, 0.88);
+  border: 1.5px solid #fcfaf4;
+  box-shadow: 0 3px 8px rgba(44, 72, 92, 0.22);
+  pointer-events: none;
+  z-index: 11;
+  animation: gentleBob 2s ease-in-out infinite;
 }
 
 /* Full tooltip only appears on hover/focus — never permanently smashed together */
@@ -793,9 +903,9 @@ body::before {
 .fx-float {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-family: "Fraunces", Georgia, serif;
+  font-family: "Bricolage Grotesque", sans-serif;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--moss-deep);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
   animation: floatUp 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -896,10 +1006,10 @@ body::before {
 
 .drawer-title {
   margin: 0;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .drawer-sub {
@@ -960,9 +1070,9 @@ body::before {
 
 .upgrade-info h3 {
   margin: 0;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 16.5px;
-  font-weight: 500;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .upgrade-info p {
@@ -1029,9 +1139,9 @@ body::before {
 }
 
 .journal-name {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: "Bricolage Grotesque", sans-serif;
   font-size: 14.5px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -1236,7 +1346,7 @@ body::before {
   background: #232428;
   color: #f2f3f5;
   padding: 15px;
-  font-family: "DM Sans", sans-serif;
+  font-family: "Nunito", sans-serif;
 }
 .rpc-preview-head {
   font-size: 11px;
@@ -1258,8 +1368,9 @@ body::before {
   background: linear-gradient(135deg, #4d6b47, #2f402d);
   display: grid;
   place-items: center;
-  font-family: "Fraunces", Georgia, serif;
+  font-family: "Bricolage Grotesque", sans-serif;
   font-size: 22px;
+  font-weight: 700;
   color: #f6f1e6;
   flex-shrink: 0;
 }
@@ -1400,6 +1511,9 @@ body::before {
 @media (max-width: 860px) {
   .app-shell { padding: 14px 14px 22px; }
   .greenhouse-stage { min-height: 460px; max-height: none; }
+  .stage-header { padding: 18px 18px 0; }
+  .stage-right { align-items: flex-start; width: 100%; }
+  .order-note { max-width: 100%; width: 100%; transform: none; }
   .hanging-vine { display: none; }
   .pots-row {
     grid-template-columns: repeat(3, 1fr);

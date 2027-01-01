@@ -11,6 +11,7 @@ import {
   RARITY_META,
   UPGRADES,
   getAutoMistIntervalSec,
+  getRank,
   getUnlockedPlots,
   upgradeCost,
 } from "./data.js";
@@ -57,6 +58,8 @@ export class BloomUI {
     this.elMoodLabel = document.getElementById("moodLabel");
     this.elSoundBtn = document.getElementById("soundBtn");
     this.elWhisper = document.getElementById("stageWhisper");
+    this.elRankLine = document.getElementById("rankLine");
+    this.elOrderNote = document.getElementById("orderNote");
     this.elSpeciesStat = document.getElementById("speciesStat");
     this.elBenchMeta = document.getElementById("benchMeta");
     this.elHangingLamp = document.getElementById("hangingLamp");
@@ -97,6 +100,7 @@ export class BloomUI {
       btn.innerHTML = `
         <span class="plot-hint"></span>
         <span class="ready-badge" style="display:none"></span>
+        <span class="thirsty-dot" style="display:none" title="Soil is dry — mist for Happy Bloom bonus!"></span>
         <div class="pot-slot">
           <div class="plant-layer"></div>
           <div class="pot-layer"></div>
@@ -192,15 +196,18 @@ export class BloomUI {
       case "plant":
         sfx.plant(sound);
         this._bouncePlot(evt.index);
-        this._spawnFloat(evt.index, "Planted");
+        this._spawnFloat(evt.index, evt.crossPollinated ? "Planted ✦" : "Planted");
+        if (evt.crossPollinated) {
+          this.showToast("Neighbor bloom boosted rare seed luck!");
+        }
         break;
 
       case "mist":
         sfx.mist(sound);
         this._bouncePlot(evt.index);
-        this._spawnDroplets(evt.index, 7);
+        this._spawnDroplets(evt.index, evt.wasThirsty ? 9 : 6);
         if (!evt.bloomed) {
-          this._spawnFloat(evt.index, "Mist");
+          this._spawnFloat(evt.index, evt.wasThirsty ? "Happy +2!" : "Mist");
         }
         break;
 
@@ -220,9 +227,14 @@ export class BloomUI {
         sfx.harvest(sound, isRare);
         this._bouncePlot(evt.index);
         this._spawnPetals(evt.index, evt.flower.palette.petal, evt.flower.palette.shade);
-        this._spawnFloat(evt.index, `+${evt.gained} petals`);
+        this._spawnFloat(evt.index, evt.isHappy ? `+${evt.gained} ★` : `+${evt.gained} petals`);
         break;
       }
+
+      case "order_complete":
+        sfx.harvest(sound, true);
+        this.showToast(`Bouquet delivered to ${evt.order.neighbor}! +${evt.order.reward} bonus petals`, true);
+        break;
 
       case "discover":
         this.showToast(`New species discovered: ${evt.flower.name}`, true);
@@ -262,6 +274,14 @@ export class BloomUI {
     this.elPresenceDot.style.background = state.rpc.enabled ? "#4d6b47" : "#c7beab";
 
     // Conservatory caption
+    // Conservatory rank & active village order
+    const rank = getRank(state.stats.ordersCompleted || 0);
+    const ordCount = state.stats.ordersCompleted || 0;
+    this.elRankLine.textContent = rank.next
+      ? `${rank.current} · ${ordCount}/${rank.next.minOrders} orders to next rank`
+      : `${rank.current} · ${ordCount} orders fulfilled`;
+    this._renderOrderNote(state);
+
     const foundCount = Object.keys(state.collection).length;
     this.elSpeciesStat.textContent = `${foundCount}/${FLOWERS.length} species`;
     const unlocked = getUnlockedPlots(state);
@@ -308,30 +328,41 @@ export class BloomUI {
 
     const hintEl = el.querySelector(".plot-hint");
     const readyBadge = el.querySelector(".ready-badge");
+    const thirstyDot = el.querySelector(".thirsty-dot");
     const progWrap = el.querySelector(".pot-progress");
     const progFill = el.querySelector(".pot-progress-fill");
 
     if (locked) {
       hintEl.textContent = "Unlock in Shop";
       readyBadge.style.display = "none";
+      thirstyDot.style.display = "none";
       el.setAttribute("aria-label", `Planter ${idx + 1}, locked. Open Shop to unlock.`);
       progWrap.style.display = "none";
     } else if (!plot.flowerId) {
       hintEl.textContent = "Plant seed";
       readyBadge.style.display = "none";
+      thirstyDot.style.display = "none";
       el.setAttribute("aria-label", `Planter ${idx + 1}, empty. Click to plant a seed.`);
       progWrap.style.display = "none";
     } else {
       const f = FLOWER_BY_ID[plot.flowerId];
       if (stage === "bloom") {
-        hintEl.textContent = `Harvest ${f.name} (+${f.petalValue})`;
-        readyBadge.textContent = `+${f.petalValue}`;
+        const isHappy = (plot.care || 0) >= 2;
+        const val = isHappy ? Math.round(f.petalValue * 1.3) : f.petalValue;
+        hintEl.textContent = isHappy
+          ? `Happy ${f.name} (+${val})`
+          : `Harvest ${f.name} (+${val})`;
+        readyBadge.textContent = isHappy ? `+${val} ★` : `+${val}`;
+        readyBadge.classList.toggle("happy", isHappy);
         readyBadge.style.display = "inline-block";
-        el.setAttribute("aria-label", `Planter ${idx + 1}, ${f.name} in full bloom. Click to harvest ${f.petalValue} petals.`);
+        thirstyDot.style.display = "none";
+        el.setAttribute("aria-label", `Planter ${idx + 1}, ${f.name} in full bloom. Click to harvest ${val} petals.`);
         progWrap.style.display = "none";
       } else {
-        hintEl.textContent = `Mist ${f.name}`;
+        const isThirsty = plot.moisture < 0.4;
+        hintEl.textContent = isThirsty ? `Water ${f.name} (+30% care)` : `Mist ${f.name}`;
         readyBadge.style.display = "none";
+        thirstyDot.style.display = isThirsty ? "block" : "none";
         el.setAttribute("aria-label", `Planter ${idx + 1}, growing ${f.name}. Click to mist.`);
         progWrap.style.display = "block";
         progFill.style.width = `${Math.max(6, Math.round(plot.progress * 100))}%`;
@@ -346,6 +377,37 @@ export class BloomUI {
       potLayer.innerHTML = renderPotSVG(plot.moisture, locked, idx);
       plantLayer.innerHTML = locked || !plot.flowerId ? "" : renderPlantSVG(FLOWER_BY_ID[plot.flowerId], plot.progress);
     }
+  }
+
+  _renderOrderNote(state) {
+    const order = state.activeOrder;
+    if (!order || !this.elOrderNote) {
+      if (this.elOrderNote) this.elOrderNote.style.display = "none";
+      return;
+    }
+    const key = JSON.stringify(order);
+    if (this._lastOrderKey === key) return;
+    this._lastOrderKey = key;
+
+    this.elOrderNote.style.display = "block";
+    const chips = Object.entries(order.needs).map(([fid, goal]) => {
+      const f = FLOWER_BY_ID[fid];
+      const cur = order.progress?.[fid] || 0;
+      const done = cur >= goal;
+      return `<span class="order-chip ${done ? "done" : ""}">
+        <span class="seed-swatch" style="background:${f?.palette?.petal || "#fff"}"></span>
+        ${cur}/${goal} ${f?.name || fid}
+      </span>`;
+    }).join("");
+
+    this.elOrderNote.innerHTML = `
+      <div class="order-note-head">
+        <span class="order-who">${order.neighbor} · ${order.place}</span>
+        <span class="order-reward">+${order.reward}</span>
+      </div>
+      <div class="order-reason">“${order.reason}”</div>
+      <div class="order-needs">${chips}</div>
+    `;
   }
 
   _renderSeedTray(state) {
@@ -402,7 +464,8 @@ export class BloomUI {
   _renderJournal(state) {
     const found = Object.keys(state.collection).length;
     const doneAch = state.achievements.length;
-    this.elJournalSub.textContent = `${found}/${FLOWERS.length} species · ${doneAch}/${ACHIEVEMENTS.length} milestones`;
+    const rank = getRank(state.stats.ordersCompleted || 0);
+    this.elJournalSub.textContent = `${rank.current} · ${found}/${FLOWERS.length} species · ${doneAch}/${ACHIEVEMENTS.length}`;
 
     const flowerCards = FLOWERS.map((f) => {
       const count = state.collection[f.id] || 0;
@@ -454,6 +517,7 @@ export class BloomUI {
         if (window.confirm("Start a fresh greenhouse? Your local progress will be cleared.")) {
           this._lastPlotRenderKey = [];
           this._lastSeedKey = "";
+          this._lastOrderKey = "";
           this.engine.replaceState(resetState());
           this.showToast("Fresh greenhouse prepared");
           this.openDrawer(null);

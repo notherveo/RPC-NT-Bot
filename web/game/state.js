@@ -8,6 +8,7 @@ import {
   MAX_PLOTS,
   SAVE_KEY,
   FLOWER_BY_ID,
+  generateOrder,
   getAutoMistIntervalSec,
   getGrowRateMultiplier,
   getUnlockedPlots,
@@ -15,8 +16,8 @@ import {
 
 export function createDefaultState() {
   const now = Date.now();
-  return {
-    version: 1,
+  const base = {
+    version: 2,
     petals: 0,
     mood: "sunlit",
     soundEnabled: true,
@@ -26,6 +27,7 @@ export function createDefaultState() {
       flowerId: i === 0 ? "chamomile" : null, // Start with one tender sprout in progress
       progress: i === 0 ? 0.36 : 0,           // 0..1
       moisture: i === 0 ? 0.7 : 0,            // 0..1 visual soil dampness
+      care: i === 0 ? 1 : 0,                  // mists given -> >=2 grants Happy Bloom (+30%)
       plantedAt: i === 0 ? now : 0,
     })),
     upgrades: {
@@ -37,10 +39,13 @@ export function createDefaultState() {
     },
     collection: {},   // flowerId -> count harvested
     achievements: [], // array of unlocked achievement ids
+    activeOrder: null,
     stats: {
       planted: 1,
       mists: 0,
       harvested: 0,
+      happyBlooms: 0,
+      ordersCompleted: 0,
       totalPetals: 0,
       startedAt: now,
     },
@@ -54,6 +59,8 @@ export function createDefaultState() {
     },
     lastSavedAt: now,
   };
+  base.activeOrder = generateOrder(base);
+  return base;
 }
 
 function clamp(num, min, max) {
@@ -85,9 +92,14 @@ function sanitizeState(raw) {
       planted: Math.max(0, parseInt(raw.stats?.planted, 10) || 0),
       mists: Math.max(0, parseInt(raw.stats?.mists, 10) || 0),
       harvested: Math.max(0, parseInt(raw.stats?.harvested, 10) || 0),
+      happyBlooms: Math.max(0, parseInt(raw.stats?.happyBlooms, 10) || 0),
+      ordersCompleted: Math.max(0, parseInt(raw.stats?.ordersCompleted, 10) || 0),
       totalPetals: Math.max(0, parseInt(raw.stats?.totalPetals, 10) || 0),
       startedAt: Number.isFinite(raw.stats?.startedAt) ? raw.stats.startedAt : Date.now(),
     },
+    activeOrder: raw.activeOrder && typeof raw.activeOrder === "object" && raw.activeOrder.needs
+      ? raw.activeOrder
+      : null,
     rpc: {
       enabled: Boolean(raw.rpc?.enabled),
       mode: raw.rpc?.mode === "manual" ? "manual" : "game",
@@ -121,7 +133,7 @@ function sanitizeState(raw) {
     state.plots = Array.from({ length: MAX_PLOTS }, (_, i) => {
       const p = raw.plots[i];
       if (!p || typeof p !== "object") {
-        return { index: i, flowerId: null, progress: 0, moisture: 0, plantedAt: 0 };
+        return { index: i, flowerId: null, progress: 0, moisture: 0, care: 0, plantedAt: 0 };
       }
       const validFlower = p.flowerId && FLOWER_BY_ID[p.flowerId] ? p.flowerId : null;
       return {
@@ -129,9 +141,15 @@ function sanitizeState(raw) {
         flowerId: validFlower,
         progress: validFlower ? clamp(Number(p.progress) || 0, 0, 1) : 0,
         moisture: validFlower ? clamp(Number(p.moisture) || 0, 0, 1) : 0,
+        care: validFlower ? Math.max(0, parseInt(p.care, 10) || 0) : 0,
         plantedAt: validFlower && Number.isFinite(p.plantedAt) ? p.plantedAt : 0,
       };
     });
+  }
+
+  // Ensure returning v1 players seamlessly get their first neighbor bouquet order
+  if (!state.activeOrder) {
+    state.activeOrder = generateOrder(state);
   }
 
   return state;

@@ -6,6 +6,7 @@
 import {
   ACHIEVEMENTS,
   FLOWER_BY_ID,
+  generateOrder,
   getAutoMistIntervalSec,
   getGrowRateMultiplier,
   getMistBoost,
@@ -120,19 +121,33 @@ export class BloomEngine {
 
     const plot = this.state.plots[index];
 
-    // 1. Empty -> plant
+    // 1. Empty -> plant (check neighboring blooms for cross-pollination luck!)
     if (!plot.flowerId) {
       const preferred =
         this.state.selectedSeed !== "mystery" && this.state.collection[this.state.selectedSeed]
           ? this.state.selectedSeed
           : null;
-      const flower = rollFlower(this.state, preferred);
+
+      let hasBloomNeighbor = false;
+      for (const offset of [-1, 1]) {
+        const nbIdx = index + offset;
+        if (nbIdx >= 0 && nbIdx < unlocked) {
+          const nb = this.state.plots[nbIdx];
+          if (nb && nb.flowerId && nb.progress >= 1) {
+            hasBloomNeighbor = true;
+            break;
+          }
+        }
+      }
+      const synergy = !preferred && hasBloomNeighbor ? 0.35 : 0;
+      const flower = rollFlower(this.state, preferred, synergy);
       plot.flowerId = flower.id;
       plot.progress = 0.08;
       plot.moisture = 0.85;
+      plot.care = 0;
       plot.plantedAt = Date.now();
       this.state.stats.planted += 1;
-      this.onEvent({ type: "plant", index, flower });
+      this.onEvent({ type: "plant", index, flower, crossPollinated: synergy > 0 });
       this._checkAchievements();
       saveState(this.state);
       this.onChange(this.state);
@@ -142,13 +157,22 @@ export class BloomEngine {
     const flower = FLOWER_BY_ID[plot.flowerId];
     if (!flower) return;
 
-    // 2. Growing -> mist
+    // 2. Growing -> mist (adds tender care toward Happy Bloom +30% bonus!)
     if (plot.progress < 1) {
       const boost = getMistBoost(this.state);
+      const wasThirsty = plot.moisture < 0.4;
       plot.progress = Math.min(1, plot.progress + boost);
       plot.moisture = 1;
+      plot.care = (plot.care || 0) + (wasThirsty ? 2 : 1);
       this.state.stats.mists += 1;
-      this.onEvent({ type: "mist", index, flower, bloomed: plot.progress >= 1 });
+      this.onEvent({
+        type: "mist",
+        index,
+        flower,
+        bloomed: plot.progress >= 1,
+        wasThirsty,
+        happyReady: plot.care >= 2,
+      });
       if (plot.progress >= 1) {
         this.onEvent({ type: "bloom", index, flower });
       }
@@ -158,23 +182,45 @@ export class BloomEngine {
       return;
     }
 
-    // 3. Full bloom -> harvest!
+    // 3. Full bloom -> harvest! (Happy Bloom gives +30% petals)
     const isNew = !this.state.collection[flower.id];
-    const gained = flower.petalValue;
+    const isHappy = (plot.care || 0) >= 2;
+    const gained = isHappy ? Math.round(flower.petalValue * 1.3) : flower.petalValue;
     this.state.petals += gained;
     this.state.stats.totalPetals += gained;
     this.state.stats.harvested += 1;
+    if (isHappy) this.state.stats.happyBlooms = (this.state.stats.happyBlooms || 0) + 1;
     this.state.collection[flower.id] = (this.state.collection[flower.id] || 0) + 1;
 
     plot.flowerId = null;
     plot.progress = 0;
     plot.moisture = 0.25;
+    plot.care = 0;
     plot.plantedAt = 0;
 
-    this.onEvent({ type: "harvest", index, flower, gained, isNew });
+    this.onEvent({ type: "harvest", index, flower, gained, isNew, isHappy });
     if (isNew) {
       this.onEvent({ type: "discover", flower });
     }
+
+    // Advance active village bouquet order if this flower is needed!
+    const order = this.state.activeOrder;
+    if (order && order.needs && order.needs[flower.id] !== undefined) {
+      const cur = order.progress[flower.id] || 0;
+      const goal = order.needs[flower.id];
+      if (cur < goal) {
+        order.progress[flower.id] = cur + 1;
+        const done = Object.entries(order.needs).every(([fid, qty]) => (order.progress[fid] || 0) >= qty);
+        if (done) {
+          this.state.petals += order.reward;
+          this.state.stats.totalPetals += order.reward;
+          this.state.stats.ordersCompleted = (this.state.stats.ordersCompleted || 0) + 1;
+          this.onEvent({ type: "order_complete", order });
+          this.state.activeOrder = generateOrder(this.state);
+        }
+      }
+    }
+
     this._checkAchievements();
     saveState(this.state);
     this.onChange(this.state);

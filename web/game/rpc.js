@@ -9,7 +9,7 @@
  * - Clearly separates automatic "Game Activity" from optional user-controlled "Manual Activity".
  */
 
-import { FLOWER_BY_ID, FLOWERS, MOODS, getUnlockedPlots } from "./data.js";
+import { FLOWER_BY_ID, FLOWERS, MOODS, getRank, getUnlockedPlots } from "./data.js";
 
 const ALLOWED_TYPES = new Set(["playing", "listening", "watching", "competing"]);
 
@@ -49,9 +49,12 @@ export function buildGameActivity(state) {
 
   const moodObj = MOODS.find((m) => m.id === state.mood) || MOODS[1];
   const foundCount = Object.keys(state.collection).length;
+  const rank = getRank(state.stats.ordersCompleted || 0);
 
   let details = "Tending the greenhouse";
-  if (blooming.length === 1) {
+  if (state.activeOrder) {
+    details = `Bouquet for ${state.activeOrder.neighbor}`;
+  } else if (blooming.length === 1) {
     details = `${blooming[0].name} is in bloom`;
   } else if (blooming.length > 1) {
     details = `${blooming.length} flowers in full bloom`;
@@ -61,7 +64,7 @@ export function buildGameActivity(state) {
     details = "Choosing seeds for the bench";
   }
 
-  const stateLine = `${moodObj.short} · ${foundCount}/${FLOWERS.length} species · ${state.petals} petals`;
+  const stateLine = `${rank.current} · ${foundCount}/${FLOWERS.length} · ${moodObj.short}`;
 
   return {
     activity_type: "playing",

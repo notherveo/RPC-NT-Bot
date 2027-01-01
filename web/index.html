@@ -7,7 +7,7 @@
   <meta name="description" content="A quiet, sunlit idle greenhouse game. Plant seeds, tend blooms, discover rare flora, and optionally share your presence." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&family=Nunito:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./game/styles.css" />
 </head>
 <body>
@@ -110,8 +110,14 @@
       </svg>
 
       <div class="stage-header">
-        <p class="stage-whisper" id="stageWhisper">Tap an empty pot to tuck in a seed.</p>
-        <div class="stage-stats" id="speciesStat">0 / 8 species</div>
+        <div class="stage-intro">
+          <p class="stage-whisper" id="stageWhisper">Tap an empty pot to tuck in a seed.</p>
+          <span class="rank-line" id="rankLine">Seedling Keeper · 0 orders</span>
+        </div>
+        <div class="stage-right">
+          <div class="order-note" id="orderNote" aria-live="polite"></div>
+          <div class="stage-stats" id="speciesStat">0/8 species</div>
+        </div>
       </div>
 
       <!-- Potting Bench & Terracotta Planters -->

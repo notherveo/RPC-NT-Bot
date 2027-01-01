@@ -168,6 +168,12 @@ export const ACHIEVEMENTS = [
     check: (s) => s.stats.harvested >= 1,
   },
   {
+    id: "first_order",
+    title: "First Bouquet",
+    desc: "Fulfill a village neighbor's order.",
+    check: (s) => (s.stats.ordersCompleted || 0) >= 1,
+  },
+  {
     id: "petal_keeper",
     title: "Petal Keeper",
     desc: "Collect 250 total petals.",
@@ -203,6 +209,80 @@ export const ACHIEVEMENTS = [
   },
 ];
 
+export const RANKS = [
+  { minOrders: 0,  title: "Seedling Keeper" },
+  { minOrders: 1,  title: "Morning Gardener" },
+  { minOrders: 3,  title: "Cottage Florist" },
+  { minOrders: 6,  title: "Herbarium Botanist" },
+  { minOrders: 10, title: "Glasshouse Curator" },
+  { minOrders: 15, title: "Master of Bloom" },
+];
+
+export function getRank(ordersCompleted = 0) {
+  let current = RANKS[0];
+  let next = null;
+  for (let i = 0; i < RANKS.length; i++) {
+    if (ordersCompleted >= RANKS[i].minOrders) {
+      current = RANKS[i];
+      next = RANKS[i + 1] || null;
+    }
+  }
+  return { current: current.title, next, ordersCompleted };
+}
+
+export const NEIGHBORS = [
+  { name: "Mina",  place: "Corner Bakery", lines: ["for the morning pastry counter", "to brighten the window table", "to tie around fresh tea tins"] },
+  { name: "Theo",  place: "Old Bookshop",  lines: ["to press between poetry pages", "for the reading desk vase", "as a thank-you bookmark sprig"] },
+  { name: "Iris",  place: "Rainy Café",    lines: ["for the espresso bar jar", "to match the warm linen napkins", "for a quiet Sunday bouquet"] },
+  { name: "Sora",  place: "Attic Studio",  lines: ["to sketch in soft daylight", "for the north windowsill", "to paint with watercolors"] },
+  { name: "Noah",  place: "Paper Mill",    lines: ["to dry above the workbench", "for a handwritten letter bundle", "to scent the stationery shelf"] },
+];
+
+/**
+ * Generates a gentle, achievable bouquet order based on what the player can grow.
+ */
+export function generateOrder(state) {
+  const neighbor = NEIGHBORS[Math.floor(Math.random() * NEIGHBORS.length)];
+  const reason = neighbor.lines[Math.floor(Math.random() * neighbor.lines.length)];
+  const discoveredIds = FLOWERS.filter((f) => Boolean(state.collection[f.id])).map((f) => f.id);
+
+  // Pool favors already-discovered flowers so players deliberately use the seed tray;
+  // falls back to starter common blooms before first harvest.
+  const pool = discoveredIds.length > 0 ? discoveredIds : ["chamomile", "clover", "marigold"];
+  const pick = () => pool[Math.floor(Math.random() * pool.length)];
+
+  const reqs = {};
+  const wantTwoTypes = pool.length >= 2 && (state.stats.ordersCompleted || 0) >= 1 && Math.random() < 0.55;
+
+  if (wantTwoTypes) {
+    const a = pick();
+    const others = pool.filter((id) => id !== a);
+    const b = others[Math.floor(Math.random() * others.length)];
+    reqs[a] = 1;
+    reqs[b] = 1;
+  } else {
+    const a = pick();
+    reqs[a] = Math.random() < 0.5 && discoveredIds.length > 0 ? 2 : 1;
+    if (discoveredIds.length === 0) reqs[a] = 2;
+  }
+
+  let baseSum = 0;
+  for (const [fid, qty] of Object.entries(reqs)) {
+    baseSum += (FLOWER_BY_ID[fid]?.petalValue || 10) * qty;
+  }
+  const bonus = Math.max(18, Math.round(baseSum * 0.85));
+
+  return {
+    id: `ord_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+    neighbor: neighbor.name,
+    place: neighbor.place,
+    reason,
+    needs: reqs,      // { flowerId: requiredQty }
+    progress: Object.fromEntries(Object.keys(reqs).map((k) => [k, 0])),
+    reward: bonus,
+  };
+}
+
 export const MOODS = [
   { id: "morning", label: "Morning Dew", short: "Morning" },
   { id: "sunlit",  label: "Sunlit Noon", short: "Sunlit"  },
@@ -232,18 +312,18 @@ export function getUnlockedPlots(state) {
   return Math.min(MAX_PLOTS, STARTING_UNLOCKED_PLOTS + (state.upgrades.planter || 0));
 }
 
-export function rollFlower(state, preferredId = null) {
+export function rollFlower(state, preferredId = null, synergyBonus = 0) {
   if (preferredId && FLOWER_BY_ID[preferredId]) {
     // Players can intentionally plant any discovered species,
     // or use "mystery" for a weighted rare roll.
     return FLOWER_BY_ID[preferredId];
   }
-  const luck = (state.upgrades.spores || 0) * 0.18;
+  const luck = (state.upgrades.spores || 0) * 0.18 + synergyBonus;
   const weighted = FLOWERS.map((f) => {
     let w = RARITY_META[f.rarity].weight;
     if (f.rarity === "uncommon") w *= 1 + luck * 0.7;
-    if (f.rarity === "rare") w *= 1 + luck * 1.4;
-    if (f.rarity === "mythic") w *= 1 + luck * 2.2;
+    if (f.rarity === "rare") w *= 1 + luck * 1.45;
+    if (f.rarity === "mythic") w *= 1 + luck * 2.3;
     return { flower: f, weight: w };
   });
   const total = weighted.reduce((acc, item) => acc + item.weight, 0);
